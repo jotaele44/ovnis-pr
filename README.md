@@ -18,7 +18,7 @@ Its federation alias is `ovnis-pr`. It should preserve case provenance, chronolo
 | Federation alias | `ovnis-pr` |
 | Parent hub | [`thehub-pr`](https://github.com/jotaele44/thehub-pr) |
 | Primary function | Historical case corpus and review pipeline |
-| Jurisdiction focus | Puerto Rico |
+| Jurisdiction focus | Puerto Rico (case corpus); the Caribbean (live intake of unverified leads) |
 
 ## Desktop app
 
@@ -79,7 +79,8 @@ python3 scripts/federation_export.py --mode test    # canonical export smoke
 ```text
 data/             case ledgers, source registries, research ledgers and the case schema
 scripts/          import, validation, deduplication, promotion, export and reporting tools
-server/           read-only FastAPI backend for the diagnostic dashboard
+server/           FastAPI backend for the diagnostic dashboard (read-only over the case ledgers;
+                  the live scanner under server/backend/live/ writes only data/live/)
 dashboard/        diagnostic dashboard (React)
 desktop/          local desktop app launcher
 federation/       pinned spatial and road-reference modules shared with the federation
@@ -157,6 +158,16 @@ See [`docs/RESEARCH_LEDGERS.md`](docs/RESEARCH_LEDGERS.md).
 `python3 scripts/sweep_ledger.py check --url <URL> --date <date> --municipality <place>` places a candidate
 against the known cases before it is staged (`EXACT_SOURCE`, `POSSIBLE_DUPLICATE` or `NEW`). Neither command
 edits a case or the master ledger. See [`docs/SOURCE_SWEEP_LEDGER.md`](docs/SOURCE_SWEEP_LEDGER.md).
+
+## Live Caribbean scanner
+
+The dashboard's **Live Caribbean scan** view (`/live`) is a globe of public posts and
+articles about UAP, cryptid and sky reports anywhere in the Caribbean. It scans Google
+News, Caribbean outlets' RSS feeds, GDELT, Reddit and YouTube (YouTube needs
+`YOUTUBE_API_KEY`), takes pasted TikTok, X, Instagram and Facebook links, and offers a
+tour that flies from find to find. Finds are unverified leads in the git-ignored
+`data/live/` intake; they never enter the case ledgers or the federation export. See
+[`docs/LIVE_SCANNER.md`](docs/LIVE_SCANNER.md).
 
 ## Corpus completeness
 
