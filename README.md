@@ -29,6 +29,11 @@ installs dependencies, later runs work offline):
 - `PRII-OVNIS.bat` (Windows)
 - `PRII-OVNIS.sh` (Linux)
 
+When setup is needed, or the app fails to start, `PRII-OVNIS.app` opens
+`PRII-OVNIS.app/Contents/Resources/first-run-setup.command` in Terminal. It runs
+`desktop/setup.py`, which shows each step, retries on Return and reopens the app
+when it is done.
+
 See [`desktop/README.md`](desktop/README.md) for details, including the
 Launch Pad the app shows before it starts.
 
