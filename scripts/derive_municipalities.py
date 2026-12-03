@@ -141,9 +141,16 @@ def review_class(row: dict[str, Any], on_default_point: bool) -> str:
         return "NOT_DERIVED"
     if row["outcome"] == "CONFLICTS_WITH_EXISTING":
         return "CONFLICT"
+    # A generic name ("Offshore San Juan", "San Juan Airspace") is checked before name agreement:
+    # naming a municipio does not put an offshore or airspace event inside it.
+    if is_generic_location(row["location_name"]):
+        return "GENERIC_LOCATION_DO_NOT_APPLY"
     if row["named_in_location"]:
         return "AGREES_WITH_LOCATION_NAME"
-    if is_generic_location(row["location_name"]) or on_default_point:
+    # The shared-point check comes after agreement on purpose: place centroids are shared by
+    # specific and generic cases alike (San Juan's centroid also carries "Offshore San Juan"),
+    # so checking it first would reject every case that names its own municipio.
+    if on_default_point:
         return "GENERIC_LOCATION_DO_NOT_APPLY"
     if row["other_municipios_named"]:
         return "NAME_DISAGREES_WITH_POLYGON"

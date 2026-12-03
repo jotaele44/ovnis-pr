@@ -54,6 +54,11 @@ def test_review_classes(tmp_path):
         _case("default_point", 18.3, -66.3, "Miramar"),
         _case("disagree", 18.2, -66.2, "Plaza, Añasco"),
         _case("review", 18.2, -66.7, "Ramey AFB"),
+        # Names its municipio but is offshore: generic wins over name agreement.
+        _case("offshore_named", 18.2, -66.75, "Offshore Añasco"),
+        # Specific case on a point it shares with a generic case that names the same municipio.
+        _case("centroid", 18.25, -66.25, "Bayamón"),
+        _case("centroid_generic", 18.25, -66.25, "Bayamón Airspace"),
         _case("none", None, None, "Unknown"),
     ]
     master.write_text("".join(json.dumps(c) + "\n" for c in cases), encoding="utf-8")
@@ -70,12 +75,15 @@ def test_review_classes(tmp_path):
         "default_point": "GENERIC_LOCATION_DO_NOT_APPLY",
         "disagree": "NAME_DISAGREES_WITH_POLYGON",
         "review": "NEEDS_REVIEW",
+        "offshore_named": "GENERIC_LOCATION_DO_NOT_APPLY",
+        "centroid": "AGREES_WITH_LOCATION_NAME",
+        "centroid_generic": "GENERIC_LOCATION_DO_NOT_APPLY",
         "none": "NOT_DERIVED",
     }
     disagree = next(r for r in report["cases"] if r["case_id"] == "disagree")
     assert disagree["other_municipios_named"] == ["Añasco"]
     assert report["state"] == "CANDIDATE_NOT_SOURCE_EVIDENCE"
-    assert report["summary"]["cases"] == 6
+    assert report["summary"]["cases"] == 9
 
 
 def test_main_writes_report_and_leaves_master_alone(tmp_path):
