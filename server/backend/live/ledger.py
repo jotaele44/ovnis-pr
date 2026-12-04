@@ -87,13 +87,31 @@ def _read(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def _write_rows_locked(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Append rows. The caller must hold ``_lock``.
+
+    An interrupted write can leave the file ending in a fragment with no
+    newline. Appending straight after it would glue the next row onto that
+    line, and ``_read`` would then skip both. So the fragment is first closed
+    off with a newline: it stays in the file as history and is still skipped,
+    and the new rows each get a line of their own.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("ab+") as handle:
+        handle.seek(0, 2)
+        if handle.tell() > 0:
+            handle.seek(-1, 2)
+            if handle.read(1) != b"\n":
+                handle.write(b"\n")
+        for row in rows:
+            handle.write((json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8"))
+
+
 def _append(path: Path, rows: list[dict[str, Any]]) -> None:
     if not rows:
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with _lock, path.open("a", encoding="utf-8") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    with _lock:
+        _write_rows_locked(path, rows)
 
 
 def read_finds() -> list[dict[str, Any]]:
@@ -106,6 +124,28 @@ def known_ids() -> set[str]:
 
 def append_finds(rows: list[dict[str, Any]]) -> None:
     _append(finds_path(), rows)
+
+
+def insert_new_finds(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Append only the rows whose ``find_id`` is not in the intake yet.
+
+    The check and the write happen under one lock, so two writers (two pasted
+    copies of the same link, or a paste during a scan) cannot both add the same
+    find. Returns the rows actually written.
+    """
+    if not rows:
+        return []
+    with _lock:
+        seen = {row["find_id"] for row in _read(finds_path()) if "find_id" in row}
+        fresh: list[dict[str, Any]] = []
+        for row in rows:
+            if row["find_id"] in seen:
+                continue
+            seen.add(row["find_id"])
+            fresh.append(row)
+        if fresh:
+            _write_rows_locked(finds_path(), fresh)
+    return fresh
 
 
 def read_runs() -> list[dict[str, Any]]:

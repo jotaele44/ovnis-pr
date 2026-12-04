@@ -158,12 +158,14 @@ class Scanner:
             find["run_id"] = self.current_run_id
             known.add(find["find_id"])
             new_rows.append(find)
-        ledger.append_finds(new_rows)
+        inserted = ledger.insert_new_finds(new_rows)
+        # Rows another writer added between the first check and the write.
+        receipt["duplicates"] += len(new_rows) - len(inserted)
         receipt.update(
             status=result.status,
             note=result.note,
             fetched=len(result.items),
-            kept=len(new_rows),
+            kept=len(inserted),
             requests=[vars(r) for r in result.requests],
             finished_at=ledger.now_iso(),
         )
@@ -221,9 +223,10 @@ def submit_link(url: str, *, title: str | None = None, note: str | None = None, 
     there is, so the globe and the curator see how much the post itself says.
     """
     find_id = ledger.find_id_for(url)
-    for row in ledger.read_finds():
-        if row.get("find_id") == find_id:
-            return row, False
+    existing = _find_by_id(find_id)
+    if existing is not None:
+        # Known already: skip the metadata fetch.
+        return existing, False
     item, outcome = fetch_link_metadata(url, fetch)
     if title:
         item.title = title
@@ -233,8 +236,18 @@ def submit_link(url: str, *, title: str | None = None, note: str | None = None, 
     assert find is not None
     find["submitted_note"] = note or None
     find["metadata_fetch"] = vars(outcome)
-    ledger.append_finds([find])
+    if not ledger.insert_new_finds([find]):
+        # Someone else added the same link while its metadata was fetched.
+        winner = _find_by_id(find_id)
+        return (winner if winner is not None else find), False
     return find, True
+
+
+def _find_by_id(find_id: str) -> dict[str, Any] | None:
+    for row in ledger.read_finds():
+        if row.get("find_id") == find_id:
+            return row
+    return None
 
 
 SCANNER = Scanner()

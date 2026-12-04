@@ -70,7 +70,9 @@ switched off with `"enabled": false`.
 - **TikTok, X, Instagram and Facebook** offer no free search API. Their posts reach
   the globe through **Add link**: paste the post's URL with a note saying what it shows
   and where. TikTok, X, YouTube and Reddit links get a title and author from the
-  platform's public oEmbed endpoint; Instagram and Facebook need an app token for
+  platform's public oEmbed endpoint (the link is checked against the platform list and
+  rebuilt before it is sent, and links with a login or a port are not fetched);
+  Instagram and Facebook need an app token for
   oEmbed, so their links keep the title and note typed in. A pasted link is kept even
   when its text names no anomaly or place, because a person chose it.
 
@@ -107,6 +109,12 @@ repository or sent to the browser.
 | `data/live/live_finds.jsonl` | no (git-ignored) | one row per find, never rewritten |
 | `data/live/live_reviews.jsonl` | no | curator actions, append-only |
 | `data/live/scan_runs.jsonl` | no | one receipt per source per scan |
+
+A find is added only if its id is not in `live_finds.jsonl` yet, and that check and the
+write happen under one lock, so a link pasted twice at once, or pasted during a scan, is
+stored once. If a write was interrupted and left half a line, the next write first ends
+that line: the fragment stays in the file (and is skipped when read), and the new rows
+are not lost.
 
 `OVNIS_LIVE_DIR` moves the three JSONL files elsewhere (the tests and the browser
 specs use a temporary directory).

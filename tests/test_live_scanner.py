@@ -293,3 +293,76 @@ def test_live_scanner_never_writes_case_ledgers(client, live_dir):
     submit_link("https://www.instagram.com/reel/q/", note="OVNI en Ponce", fetch=fake_fetch([]))
     client.post("/live/finds/" + ledger.read_finds()[0]["find_id"] + "/review", json={"action": "stage"})
     assert (MASTER_PATH.read_bytes(), CANDIDATE_PATH.read_bytes()) == before
+
+
+# ---------------------------------------------------------------- write safety
+
+
+def test_a_find_appended_after_a_torn_line_is_still_readable(live_dir):
+    ledger.append_finds([{"find_id": "LF-1", "url": "https://a"}])
+    with ledger.finds_path().open("a") as handle:
+        handle.write('{"find_id": "LF-2", "url"')
+    ledger.append_finds([{"find_id": "LF-3", "url": "https://c"}])
+    assert [r["find_id"] for r in ledger.read_finds()] == ["LF-1", "LF-3"]
+    # The fragment stays in the file as history, on a line of its own.
+    assert '{"find_id": "LF-2", "url"\n' in ledger.finds_path().read_text()
+
+
+def test_insert_new_finds_skips_known_and_repeated_ids(live_dir):
+    row = {"find_id": "LF-x", "url": "https://x"}
+    assert ledger.insert_new_finds([row, dict(row)]) == [row]
+    assert ledger.insert_new_finds([row]) == []
+    assert len(ledger.read_finds()) == 1
+
+
+def test_concurrent_submits_of_one_link_store_it_once(live_dir):
+    import threading
+    import time
+
+    def slow_fetch(url, headers=None, data=None):
+        time.sleep(0.05)  # widen the window between the check and the write
+        return json.dumps({"title": "OVNI en Ponce", "author_name": "a"}).encode()
+
+    results = []
+    barrier = threading.Barrier(8)
+
+    def submit():
+        barrier.wait()
+        results.append(submit_link("https://www.tiktok.com/@a/video/123", fetch=slow_fetch))
+
+    threads = [threading.Thread(target=submit) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert len(ledger.read_finds()) == 1
+    assert sum(created for _, created in results) == 1
+    assert {find["find_id"] for find, _ in results} == {ledger.read_finds()[0]["find_id"]}
+
+
+def test_oembed_request_goes_to_the_fixed_endpoint_with_the_link_as_a_parameter():
+    from urllib.parse import parse_qs, urlsplit
+
+    seen = []
+
+    def fetch(url, headers=None, data=None):
+        seen.append(url)
+        return b'{"title": "t"}'
+
+    submit_link("https://www.tiktok.com/@a/video/9?is_from_webapp=1&x=y", fetch=fetch)
+    parts = urlsplit(seen[0])
+    assert (parts.scheme, parts.hostname, parts.path) == ("https", "www.tiktok.com", "/oembed")
+    assert parse_qs(parts.query)["url"] == ["https://www.tiktok.com/@a/video/9"]
+
+    seen.clear()
+    submit_link("https://www.youtube.com/watch?v=abc&t=5", fetch=fetch)
+    assert parse_qs(urlsplit(seen[0]).query)["url"] == ["https://www.youtube.com/watch?v=abc"]
+
+
+def test_links_with_credentials_or_a_port_are_not_fetched():
+    def boom(*_args):
+        raise AssertionError("must not fetch")
+
+    for url in ("https://user:pw@www.tiktok.com/@a/video/1", "https://www.tiktok.com:8443/@a/video/2"):
+        find, _ = submit_link(url, fetch=boom)
+        assert find["metadata_fetch"]["status"] == "skipped"

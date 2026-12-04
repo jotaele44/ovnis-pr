@@ -458,26 +458,68 @@ ADAPTERS: dict[str, dict[str, Any]] = {
 
 # ------------------------------------------------------- submitted links
 
-SUBMIT_PLATFORMS: tuple[tuple[str, str, str | None], ...] = (
-    # (platform, host suffix, oEmbed endpoint or None when it needs a token)
-    ("tiktok", "tiktok.com", "https://www.tiktok.com/oembed?url="),
-    ("x", "twitter.com", "https://publish.twitter.com/oembed?omit_script=1&url="),
-    ("x", "x.com", "https://publish.twitter.com/oembed?omit_script=1&url="),
-    ("youtube", "youtube.com", "https://www.youtube.com/oembed?format=json&url="),
-    ("youtube", "youtu.be", "https://www.youtube.com/oembed?format=json&url="),
+# (platform, host suffix, oEmbed endpoint or None when it needs a token).
+# An endpoint is a fixed base URL plus fixed parameters; the pasted link only
+# ever becomes the value of its "url" parameter (see _oembed_request_url).
+OEmbed = tuple[str, tuple[tuple[str, str], ...]]
+SUBMIT_PLATFORMS: tuple[tuple[str, str, OEmbed | None], ...] = (
+    ("tiktok", "tiktok.com", ("https://www.tiktok.com/oembed", ())),
+    ("x", "twitter.com", ("https://publish.twitter.com/oembed", (("omit_script", "1"),))),
+    ("x", "x.com", ("https://publish.twitter.com/oembed", (("omit_script", "1"),))),
+    ("youtube", "youtube.com", ("https://www.youtube.com/oembed", (("format", "json"),))),
+    ("youtube", "youtu.be", ("https://www.youtube.com/oembed", (("format", "json"),))),
     ("instagram", "instagram.com", None),
     ("facebook", "facebook.com", None),
     ("facebook", "fb.watch", None),
-    ("reddit", "reddit.com", "https://www.reddit.com/oembed?url="),
+    ("reddit", "reddit.com", ("https://www.reddit.com/oembed", ())),
 )
 
+# Only YouTube needs the link's query string (watch?v=...); every other
+# platform identifies a post by its path alone.
+_KEEP_QUERY = {"youtube": ("v",)}
 
-def platform_for_url(url: str) -> tuple[str, str | None]:
-    host = (urllib.parse.urlparse(url).hostname or "").lower()
+
+def _platform_entry(host: str) -> tuple[str, str, OEmbed | None] | None:
+    host = host.lower()
     for platform, suffix, oembed in SUBMIT_PLATFORMS:
         if host == suffix or host.endswith("." + suffix):
-            return platform, oembed
-    return "web", None
+            return platform, suffix, oembed
+    return None
+
+
+def platform_for_url(url: str) -> tuple[str, OEmbed | None]:
+    entry = _platform_entry(urllib.parse.urlsplit(url).hostname or "")
+    if entry is None:
+        return "web", None
+    return entry[0], entry[2]
+
+
+def _oembed_request_url(url: str) -> tuple[str | None, str | None]:
+    """Build the oEmbed request for a pasted link, or say why there is none.
+
+    The pasted link is parsed and rebuilt from parts that were checked: an
+    http(s) scheme, a host on the platform allowlist, no credentials or port.
+    The request goes to the platform's fixed endpoint, and the rebuilt link is
+    only the value of its ``url`` parameter, encoded by ``urlencode``, so
+    nothing pasted can change which host is asked.
+    """
+    parts = urllib.parse.urlsplit(url.strip())
+    if parts.scheme not in ("http", "https"):
+        return None, "not an http(s) link"
+    if parts.username or parts.password or parts.port is not None:
+        return None, "links with credentials or a port are not fetched"
+    host = (parts.hostname or "").lower()
+    entry = _platform_entry(host)
+    if entry is None:
+        return None, "no public oEmbed endpoint for this site"
+    platform, _suffix, oembed = entry
+    if oembed is None:
+        return None, "no public oEmbed endpoint for this platform"
+    keep = _KEEP_QUERY.get(platform, ())
+    query = urllib.parse.urlencode([(k, v) for k, v in urllib.parse.parse_qsl(parts.query) if k in keep])
+    canonical = urllib.parse.urlunsplit(("https", host, parts.path or "/", query, ""))
+    base, fixed = oembed
+    return f"{base}?{urllib.parse.urlencode([*fixed, ('url', canonical)])}", None
 
 
 def fetch_link_metadata(url: str, fetch: Fetcher = http_fetch) -> tuple[RawItem, RequestOutcome]:
@@ -487,12 +529,13 @@ def fetch_link_metadata(url: str, fetch: Fetcher = http_fetch) -> tuple[RawItem,
     Instagram and Facebook require an app token for oEmbed, so their links are
     kept with whatever title and note the person typed.
     """
-    platform, oembed = platform_for_url(url)
+    platform, _oembed = platform_for_url(url)
     item = RawItem(platform=platform, url=url, title="", outlet=platform.title(), prefiltered=True, query="submitted")
-    if not oembed:
-        return item, RequestOutcome(f"oembed:{platform}", SKIPPED, error="no public oEmbed endpoint for this platform")
+    request_url, reason = _oembed_request_url(url)
+    if request_url is None:
+        return item, RequestOutcome(f"oembed:{platform}", SKIPPED, error=reason)
     try:
-        body = fetch(oembed + urllib.parse.quote(url, safe=""), None, None)
+        body = fetch(request_url, None, None)
         meta = json.loads(body)
     except FetchError as exc:
         return item, RequestOutcome(f"oembed:{platform}", exc.status, exc.http_status, error=str(exc))
