@@ -1,8 +1,12 @@
-"""Read-only FastAPI backend for the OVNIS dashboard.
+"""FastAPI backend for the OVNIS dashboard.
 
-The Git ledgers remain the authority. This service does not mutate records and does
-not infer production case counts from README copy; it reports the actual files on
-disk, including placeholder-only ledgers.
+The Git ledgers remain the authority. This service does not mutate case records and
+does not infer production case counts from README copy; it reports the actual files
+on disk, including placeholder-only ledgers.
+
+The one writer is the live Caribbean scanner (``/live/*``, ``live_api.py``). It
+appends only to the git-ignored live intake under ``data/live/`` and never to the
+case ledgers. See ``docs/LIVE_SCANNER.md``.
 """
 
 from __future__ import annotations
@@ -11,6 +15,7 @@ import hashlib
 import json
 import os
 from collections import Counter
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +23,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from server.backend.grid_v2_api import router as grid_v2_router
+from server.backend.live.scanner import SCANNER
+from server.backend.live_api import router as live_router
 
 ROOT = Path(__file__).resolve().parents[2]
 MASTER_PATH = ROOT / "data" / "master" / "master_cases.jsonl"
@@ -25,10 +32,23 @@ CANDIDATE_PATH = ROOT / "data" / "candidates" / "candidate_cases.jsonl"
 RELEASES_DIR = ROOT / "releases"
 MUNICIPIOS_PATH = ROOT / "dashboard" / "public" / "geo" / "pr_municipios.geojson"
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Auto-scan is off unless OVNIS_LIVE_AUTOSCAN_MINUTES is set; the globe's
+    # Auto-scan control turns it on and off at runtime.
+    minutes = os.getenv("OVNIS_LIVE_AUTOSCAN_MINUTES", "0")
+    if minutes.isdigit() and int(minutes) > 0:
+        SCANNER.set_autoscan(int(minutes))
+    yield
+    SCANNER.set_autoscan(0)
+
+
 app = FastAPI(
     title="OVNIS Dashboard API",
-    description="Thin read-only API over OVNIS JSONL ledgers and release GeoJSON.",
-    version="0.1.0",
+    description="Read-only API over OVNIS JSONL ledgers and release GeoJSON, plus the live Caribbean scanner.",
+    version="0.2.0",
+    lifespan=lifespan,
 )
 
 # CORS: allow the Vite dev server and any configured ALLOWED_ORIGINS
@@ -41,10 +61,11 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
     allow_credentials=True,
-    allow_methods=["GET", "OPTIONS"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 app.include_router(grid_v2_router)
+app.include_router(live_router)
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:

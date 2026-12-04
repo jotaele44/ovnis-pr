@@ -38,6 +38,10 @@ Open http://localhost:5173. (`VITE_API_BASE` overrides the API base; default
   cases-by-tier charts (recharts).
 - **Candidates** — the candidate intake queue awaiting promotion.
 - **Activity** — the program timeline.
+- **Live Caribbean scan** (`/live`, header button) — a globe of unverified public
+  posts and articles about anomalies across the Caribbean, with a tour, search,
+  map layers, source status, pasted links and keep / stage / dismiss review. See
+  [`../docs/LIVE_SCANNER.md`](../docs/LIVE_SCANNER.md).
 
 ## Layout: desktop and mobile
 The shell switches at **860 CSS px** (the federation GUI spec's mobile
