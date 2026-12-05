@@ -182,3 +182,19 @@ test.describe("desktop 1440x900 keeps the side-pane layout", () => {
     await expect(page.getByRole("tablist")).toBeVisible();
   });
 });
+
+test.describe("glass sidebar on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("starts closed, opens as an overlay and closes after choosing a view", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const panel = page.locator("aside.glass-sidebar");
+    await expect(panel).toBeHidden();
+
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await expect(panel).toBeVisible();
+    await panel.getByRole("button", { name: "Statistics" }).click();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole("navigation", { name: "OVNIS mobile navigation" }).getByRole("button", { name: "Statistics" })).toHaveAttribute("aria-current", "page");
+  });
+});
