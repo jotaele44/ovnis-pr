@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Radar } from 'lucide-react'
 import { useGeojson, useCases, useHealth } from '@/lib/hooks'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import CaseMap from '@/components/CaseMap'
@@ -67,15 +65,6 @@ export default function Dashboard() {
           <span className={`inline-flex h-2 w-2 shrink-0 rounded-full ${up ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
           <span role={healthError ? 'alert' : undefined} className={isMobile ? 'sr-only' : undefined}>{healthLabel}</span>
         </div>
-        <Link
-          to="/live"
-          aria-label={t('nav.live')}
-          title={t('nav.live')}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md border border-emerald-500/40 px-2.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/10 shell-desktop:h-8"
-        >
-          <Radar className="h-4 w-4" aria-hidden="true" />
-          <span className={isMobile ? 'sr-only' : undefined}>{t('nav.live')}</span>
-        </Link>
         <TopControls />
       </header>
 

@@ -9,7 +9,6 @@ import PageNotFound from './lib/PageNotFound'
 const Router = import.meta.env.VITE_OFFLINE === '1' ? HashRouter : BrowserRouter
 import ScrollToTop from './components/ScrollToTop'
 import Dashboard from './pages/Dashboard'
-import LiveGlobe from './pages/LiveGlobe'
 import ErrorBoundary from './components/ErrorBoundary'
 
 // Auth stripped: routes render directly, no AuthProvider / ProtectedRoute.
@@ -23,7 +22,6 @@ function App() {
         <ErrorBoundary>
           <Routes>
             <Route path="/" element={<Dashboard />} />
-            <Route path="/live" element={<LiveGlobe />} />
             <Route path="*" element={<PageNotFound />} />
           </Routes>
         </ErrorBoundary>
