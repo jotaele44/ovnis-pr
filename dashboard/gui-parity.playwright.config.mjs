@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
@@ -20,20 +19,11 @@ const repositoryRoot = findRepositoryRoot(frontendRoot);
 const frontendUrl = "http://127.0.0.1:5173";
 const backendUrl = "http://127.0.0.1:8000";
 
-// The live Caribbean scanner writes to OVNIS_LIVE_DIR. Point the e2e backend at a
-// throwaway copy of the committed fixture, so the specs see a known intake and
-// never touch a curator's real data/live/ files.
-const liveDir = fs.mkdtempSync(path.join(os.tmpdir(), "ovnis-live-e2e-"));
-fs.copyFileSync(
-  path.join(repositoryRoot, "tests", "fixtures", "live_finds.jsonl"),
-  path.join(liveDir, "live_finds.jsonl"),
-);
-
 export default defineConfig({
   testDir: "./tests",
   // Array, not a bare string: a second spec file must not be silently
   // dropped from collection the way it would be with a single-filename match.
-  testMatch: ["gui-parity.spec.mjs", "gui-parity-mobile.spec.mjs", "gui-parity-live.spec.mjs"],
+  testMatch: ["gui-parity.spec.mjs", "gui-parity-mobile.spec.mjs"],
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
@@ -49,7 +39,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium-gui-parity",
-      testMatch: ["gui-parity.spec.mjs", "gui-parity-live.spec.mjs"],
+      testMatch: ["gui-parity.spec.mjs"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
@@ -66,7 +56,6 @@ export default defineConfig({
       cwd: repositoryRoot,
       env: {
         ...process.env,
-        OVNIS_LIVE_DIR: liveDir,
         PYTHONPATH: [
           path.join(repositoryRoot, "src"),
           repositoryRoot,

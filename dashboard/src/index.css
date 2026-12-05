@@ -265,19 +265,3 @@ html {
   backdrop-filter: blur(12px);
   border: 1px solid var(--glow-border);
 }
-
-/* Live globe: a quiet star field behind the globe (LiveGlobeMap). Drawn in CSS
-   so it costs no tiles and shows through wherever the globe does not cover. */
-.live-starfield {
-  background-color: #030712;
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.75), transparent 60%),
-    radial-gradient(1px 1px at 27% 72%, rgba(255, 255, 255, 0.55), transparent 60%),
-    radial-gradient(1.5px 1.5px at 44% 34%, rgba(255, 255, 255, 0.8), transparent 60%),
-    radial-gradient(1px 1px at 61% 86%, rgba(255, 255, 255, 0.5), transparent 60%),
-    radial-gradient(1px 1px at 73% 12%, rgba(255, 255, 255, 0.7), transparent 60%),
-    radial-gradient(1.5px 1.5px at 88% 58%, rgba(255, 255, 255, 0.65), transparent 60%),
-    radial-gradient(1px 1px at 93% 27%, rgba(255, 255, 255, 0.5), transparent 60%),
-    radial-gradient(1px 1px at 6% 91%, rgba(255, 255, 255, 0.6), transparent 60%);
-  background-size: 340px 340px;
-}
