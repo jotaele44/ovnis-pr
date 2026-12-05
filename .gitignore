@@ -134,3 +134,7 @@ data/legacy_prufon/raw/
 .coverage.*
 htmlcov/
 coverage.xml
+
+# Live Caribbean scanner working state (server/backend/live). Only the source
+# configuration is committed; finds, reviews and scan receipts are local.
+data/live/*.jsonl
