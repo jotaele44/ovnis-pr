@@ -46,6 +46,8 @@ jobs:
           fi
       - name: Duplicate-manifestation candidates are current
         run: python3 scripts/dedupe_candidates.py --master-pairs --check
+      - name: Derived municipios are current
+        run: python3 scripts/derive_municipalities.py --check
       - name: Run unit tests
         run: python -m pytest -q --cov --cov-report=term-missing:skip-covered
       - name: Export canonical streams (smoke)

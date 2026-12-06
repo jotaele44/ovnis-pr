@@ -94,3 +94,49 @@ def test_main_writes_report_and_leaves_master_alone(tmp_path):
     assert report["summary"]["cases"] == len(report["cases"]) >= 470
     assert report["inputs"]["municipio_count"] == 78
     assert dm.MASTER.read_bytes() == before
+
+
+def _write_inputs(tmp_path, cases):
+    master = tmp_path / "master.jsonl"
+    master.write_text("".join(json.dumps(c) + "\n" for c in cases), encoding="utf-8")
+    geo = tmp_path / "municipios.geojson"
+    geo.write_text(json.dumps({"features": [
+        {"properties": {"name": m["name"], "geoid": m["geoid"]}, "geometry": m["geometry"]} for m in MUNICIPIOS
+    ]}), encoding="utf-8")
+    return master, geo
+
+
+def test_derivations_file_holds_only_agreeing_rows_sorted_and_deterministic(tmp_path):
+    master, geo = _write_inputs(tmp_path, [
+        _case("B-agree", 18.2, -66.2, "Bayamón"),
+        _case("A-agree", 18.2, -66.8, "Añasco"),
+        _case("generic", 18.3, -66.3, "Interior (unspecified)"),
+        _case("review", 18.2, -66.7, "Ramey AFB"),
+    ])
+    text = dm.render_derivations(master, geo)
+    assert text == dm.render_derivations(master, geo)
+    lines = text.splitlines()
+    assert lines[0] == ",".join(dm.DERIVATION_COLUMNS)
+    assert [line.split(",")[0] for line in lines[1:]] == ["A-agree", "B-agree"]
+    first = dict(zip(dm.DERIVATION_COLUMNS, lines[1].split(","), strict=True))
+    assert first["municipio"] == "Añasco"
+    assert first["state"] == "CANDIDATE_NOT_SOURCE_EVIDENCE"
+    assert first["method"] == dm.METHOD
+    assert len(first["master_sha256"]) == 64
+
+
+def test_check_passes_when_current_and_fails_after_master_changes(tmp_path, capsys):
+    master, geo = _write_inputs(tmp_path, [_case("A", 18.2, -66.8, "Añasco")])
+    out = tmp_path / "derivations.csv"
+    assert dm.write_derivations(out, master, geo, check=True) == 1  # missing file is stale
+    assert dm.write_derivations(out, master, geo) == 0
+    before = master.read_bytes()
+    assert dm.write_derivations(out, master, geo, check=True) == 0
+    master.write_text(master.read_text(encoding="utf-8") + json.dumps(_case("B", 18.2, -66.2, "Bayamon")) + "\n",
+                      encoding="utf-8")
+    assert dm.write_derivations(out, master, geo, check=True) == 1
+    assert before != master.read_bytes()
+
+
+def test_committed_derivations_file_is_current():
+    assert dm.main(["--check"]) == 0
