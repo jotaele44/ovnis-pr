@@ -22,6 +22,11 @@ regional default point and the municipio it falls in must not be written to the
 case), ``NAME_DISAGREES_WITH_POLYGON`` (the name names a different municipio),
 ``NEEDS_REVIEW``, ``CONFLICT`` or ``NOT_DERIVED``.
 
+With ``--write-derivations`` it also writes the ``AGREES_WITH_LOCATION_NAME`` rows to the committed
+``data/reference/case_municipio_derivations.csv``. That file sits beside the master ledger rather than
+in it: the master ledger is append-only, and 68 of those cases hold a region label in
+``municipality`` that a write would overwrite. ``--check`` fails when the file is stale.
+
 The point-in-polygon test is the one the backend's ``/municipios/case_density``
 endpoint uses (``server/backend/main.py``), so the report and the map agree.
 """
@@ -29,6 +34,9 @@ endpoint uses (``server/backend/main.py``), so the report and the map agree.
 from __future__ import annotations
 
 import argparse
+import csv
+import hashlib
+import io
 import json
 import sys
 import unicodedata
@@ -47,6 +55,25 @@ from validate_case_ledgers import iter_jsonl  # noqa: E402
 MASTER = ROOT / "data" / "master" / "master_cases.jsonl"
 MUNICIPIOS = ROOT / "dashboard" / "public" / "geo" / "pr_municipios.geojson"
 OUT = ROOT / "reports" / "municipality_derivations.json"
+DERIVATIONS = ROOT / "data" / "reference" / "case_municipio_derivations.csv"
+
+# Only this class is written to the committed derivations file: the polygon matches a municipio
+# that the case's own, non-generic location_name names. Every other class stays in the report.
+APPLIED_CLASS = "AGREES_WITH_LOCATION_NAME"
+DERIVATION_COLUMNS = (
+    "case_id",
+    "municipio",
+    "geoid",
+    "method",
+    "review_class",
+    "location_name",
+    "latitude",
+    "longitude",
+    "location_confidence",
+    "state",
+    "master_sha256",
+    "municipios_sha256",
+)
 
 METHOD = "point_in_polygon_from_case_coordinate"
 # location_confidence at or below this is flagged for review even when one polygon matches.
@@ -241,12 +268,106 @@ def build_report(master: Path = MASTER, municipios_path: Path = MUNICIPIOS) -> d
     }
 
 
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _cell(value: Any) -> str:
+    return "" if value is None else str(value)
+
+
+def render_derivations(master: Path = MASTER, municipios_path: Path = MUNICIPIOS) -> str:
+    """The committed derivations file: one row per agreeing case, sorted by case_id.
+
+    Deterministic (no timestamps), so ``--check`` can compare it byte for byte. Each row carries
+    the SHA-256 of the master ledger and the municipio polygons it was derived from: any change to
+    either makes the committed file stale, and ``--check`` fails until it is regenerated.
+    """
+    report = build_report(master, municipios_path)
+    master_sha, municipios_sha = _sha256(master), _sha256(municipios_path)
+    coordinates = {
+        case.get("case_id") or case.get("record_id"): (case.get("latitude"), case.get("longitude"))
+        for case in iter_jsonl(master)
+    }
+    rows = sorted(
+        (r for r in report["cases"] if r["review_class"] == APPLIED_CLASS),
+        key=lambda r: str(r["case_id"]),
+    )
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(DERIVATION_COLUMNS)
+    for row in rows:
+        lat, lon = coordinates.get(row["case_id"], (None, None))
+        writer.writerow(
+            [
+                row["case_id"],
+                row["derived_municipio"],
+                row["derived_geoid"],
+                row["method"],
+                row["review_class"],
+                _cell(row["location_name"]),
+                _cell(lat),
+                _cell(lon),
+                _cell(row["location_confidence"]),
+                report["state"],
+                master_sha,
+                municipios_sha,
+            ]
+        )
+    return buffer.getvalue()
+
+
+def write_derivations(
+    output: Path = DERIVATIONS,
+    master: Path = MASTER,
+    municipios_path: Path = MUNICIPIOS,
+    *,
+    check: bool = False,
+) -> int:
+    """Write the derivations file, or with ``check`` fail (exit 1) if the committed one is stale."""
+    text = render_derivations(master, municipios_path)
+    rows = text.count("\n") - 1
+    if check:
+        current = output.read_text(encoding="utf-8") if output.exists() else None
+        if current != text:
+            print(
+                f"{output} is out of date with the master ledger or the municipio polygons. "
+                "Run: python3 scripts/derive_municipalities.py --write-derivations",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"{output} is current ({rows} derived municipios)")
+        return 0
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(text, encoding="utf-8")
+    print(f"wrote {output} ({rows} derived municipios)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--master", type=Path, default=MASTER)
     parser.add_argument("--municipios", type=Path, default=MUNICIPIOS)
     parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument(
+        "--write-derivations",
+        nargs="?",
+        const=DERIVATIONS,
+        type=Path,
+        metavar="PATH",
+        help=f"write the {APPLIED_CLASS} rows to the committed derivations file (default {DERIVATIONS.relative_to(ROOT)})",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="with --write-derivations (implied): exit 1 if the committed derivations file is stale",
+    )
     args = parser.parse_args(argv)
+
+    if args.write_derivations is not None or args.check:
+        return write_derivations(
+            args.write_derivations or DERIVATIONS, args.master, args.municipios, check=args.check
+        )
 
     report = build_report(args.master, args.municipios)
     args.out.parent.mkdir(parents=True, exist_ok=True)
