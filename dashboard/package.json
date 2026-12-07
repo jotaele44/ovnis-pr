@@ -74,7 +74,7 @@
     "vaul": "^1.1.2"
   },
   "devDependencies": {
-    "@capacitor/android": "8.6.3",
+    "@capacitor/android": "9.0.0",
     "@capacitor/cli": "8.6.3",
     "@capacitor/core": "8.6.3",
     "@capacitor/ios": "8.6.3",
