@@ -54,6 +54,9 @@ export default function Dashboard() {
     </div>
   )
 
+  // Behind the full-screen mobile overlay nothing may take focus.
+  const covered = sidebar.mobile && sidebar.open
+
   return (
     <div
       className="ovnis-pushed flex flex-col h-dvh bg-slate-950 text-slate-200 pl-[var(--safe-left)] pr-[var(--safe-right)]"
@@ -64,7 +67,7 @@ export default function Dashboard() {
       {/* Sticky header: 54px + the top safe area (notch / status bar). On a phone
           the health text collapses to its dot (the text moves to the More sheet and
           stays available to screen readers) so the controls fit at 390px. */}
-      <header className="shrink-0 flex items-center gap-2 border-b border-slate-800 bg-slate-900 px-3 pt-[var(--safe-top)] min-h-[calc(var(--header-h)+var(--safe-top))] shell-desktop:px-4">
+      <header inert={covered} className="shrink-0 flex items-center gap-2 border-b border-slate-800 bg-slate-900 px-3 pt-[var(--safe-top)] min-h-[calc(var(--header-h)+var(--safe-top))] shell-desktop:px-4">
         <button
           type="button"
           ref={sidebar.toggleRef}
@@ -89,6 +92,7 @@ export default function Dashboard() {
         <TopControls />
       </header>
 
+      <div style={{ display: 'contents' }} inert={covered}>
       {isMobile ? (
         <>
           <main className="relative flex-1 min-h-0">
@@ -144,6 +148,7 @@ export default function Dashboard() {
           </aside>
         </div>
       )}
+      </div>
 
       <CaseDetail case={selected} onClose={() => setSelected(null)} />
     </div>
