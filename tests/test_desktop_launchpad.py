@@ -5,6 +5,7 @@ declaration true to this repository. They skip when the installed runtime
 predates the Launch Pad.
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -24,10 +25,23 @@ def test_declaration_is_valid_and_single_mode():
     # The API is GET-only, so offering Guest vs Operator would promise a
     # difference that does not exist.
     assert spec.has_modes is False and spec.options == ()
-    backend = (Path(config.REPO_ROOT) / "server/backend/main.py").read_text()
-    for verb in ("post", "put", "patch", "delete"):
-        assert f"@app.{verb}(" not in backend
     assert [page.route for page in spec.start_pages] == ["/"]
+
+
+def test_the_backend_serves_no_non_get_route():
+    """Single-mode is only safe while nothing can be changed through the API.
+
+    Without Guest/Operator modes the runtime installs no Guest guard, so a new
+    POST, PUT, PATCH or DELETE anywhere under server/backend fails here. Either
+    keep it out, or declare modes in LAUNCHPAD with a guest_guard allow list
+    (read-only routes only) and classify every non-GET route in this file.
+    """
+    backend = Path(config.REPO_ROOT) / "server" / "backend"
+    sources = "\n".join(
+        path.read_text() for path in sorted(backend.rglob("*.py")) if "tests" not in path.parts
+    )
+    assert re.findall(r"@\w+\.(post|put|patch|delete|api_route)\(", sources) == []
+    assert "add_api_route(" not in sources
 
 
 def test_status_reports_the_committed_corpus():

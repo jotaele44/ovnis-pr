@@ -8,7 +8,10 @@ on:
     branches: [main]
     paths:
       - "desktop/**"
+      - "server/backend/**"
       - "requirements-desktop.txt"
+      - "tests/test_desktop_launchpad.py"
+      - "tests/test_launchpad_declaration.py"
       - ".github/workflows/desktop-build.yml"
 
 permissions:
@@ -101,8 +104,16 @@ jobs:
         run: |
           test ! -e "$GITHUB_WORKSPACE/../$PRII_FORBIDDEN_SIBLING"
           python -m pip install --upgrade pip
-          pip install -r server/backend/requirements.txt -r requirements-desktop.txt pyinstaller
+          pip install -r server/backend/requirements.txt -r requirements-desktop.txt pyinstaller pytest
           test ! -e "$GITHUB_WORKSPACE/../$PRII_FORBIDDEN_SIBLING"
+
+      # This app's Launch Pad tests need the pinned prii-desktop, which only this
+      # job installs; everywhere else they skip. OVNIS declares no Guest mode, so
+      # the runtime installs no Guest guard: these tests fail if the backend gains
+      # a non-GET route, which would need modes and a guest_guard allow list.
+      - name: This app's Launch Pad declaration and Guest guard
+        shell: bash
+        run: python -m pytest tests/test_desktop_launchpad.py tests/test_launchpad_declaration.py -q
 
       - name: Freeze console build
         env:
