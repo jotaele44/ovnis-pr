@@ -194,3 +194,25 @@ test("Activity tab program timeline filter, sort, and search controls work", asy
 
   expect(pageErrors).toEqual([]);
 });
+
+// The glass sidebar is browser-only chrome over the same view state as the tabs.
+test("Glass sidebar is open on desktop, switches views, hides and remembers its opacity", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+
+  const panel = page.locator("aside.glass-sidebar");
+  await expect(panel).toHaveAttribute("data-open", "true");
+
+  await panel.getByRole("button", { name: "Statistics" }).click();
+  await expect(page.getByRole("tab", { name: "Statistics" })).toHaveAttribute("aria-selected", "true");
+
+  await page.getByRole("button", { name: "Sidebar settings" }).click();
+  await page.getByLabel("Sidebar opacity").fill("50");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("fd-sidebar:ovnis-pr")));
+  expect(saved.opacity).toBe(0.5);
+
+  await page.getByRole("button", { name: "Close navigation" }).click();
+  await expect(panel).toBeHidden();
+  await page.keyboard.press("Control+Backslash");
+  await expect(panel).toBeVisible();
+});

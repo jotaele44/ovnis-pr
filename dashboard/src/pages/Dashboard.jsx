@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PanelLeft } from 'lucide-react'
 import { useGeojson, useCases, useHealth } from '@/lib/hooks'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import CaseMap from '@/components/CaseMap'
@@ -8,6 +9,8 @@ import StatsPanel from '@/components/StatsPanel'
 import CandidateReview from '@/components/CandidateReview'
 import ProgramTimeline from '@/components/ProgramTimeline'
 import MobileNav from '@/components/MobileNav'
+import GlassSidebar from '@/components/GlassSidebar'
+import { useGlassSidebar } from '@/hooks/useGlassSidebar'
 import TopControls from '@/components/TopControls'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useLocale } from '@/lib/locale'
@@ -29,6 +32,7 @@ export default function Dashboard() {
   const [selected, setSelected] = useState(null)
   const [view, setView] = useState('cases')
   const isMobile = useIsMobile()
+  const sidebar = useGlassSidebar()
   const { t } = useLocale()
 
   const up = !healthError && health?.status === 'ok'
@@ -50,12 +54,32 @@ export default function Dashboard() {
     </div>
   )
 
+  // Behind the full-screen mobile overlay nothing may take focus.
+  const covered = sidebar.mobile && sidebar.open
+
   return (
-    <div className="flex flex-col h-dvh bg-slate-950 text-slate-200 pl-[var(--safe-left)] pr-[var(--safe-right)]">
+    <div
+      className="ovnis-pushed flex flex-col h-dvh bg-slate-950 text-slate-200 pl-[var(--safe-left)] pr-[var(--safe-right)]"
+      data-sidebar={sidebar.open ? 'open' : 'closed'}
+      data-instant={sidebar.instant ? 'true' : undefined}
+    >
+      <GlassSidebar sidebar={sidebar} id="app-sidebar" view={view} onChange={setView} shellMobile={isMobile} />
       {/* Sticky header: 54px + the top safe area (notch / status bar). On a phone
           the health text collapses to its dot (the text moves to the More sheet and
           stays available to screen readers) so the controls fit at 390px. */}
-      <header className="shrink-0 flex items-center gap-2 border-b border-slate-800 bg-slate-900 px-3 pt-[var(--safe-top)] min-h-[calc(var(--header-h)+var(--safe-top))] shell-desktop:px-4">
+      <header inert={covered} className="shrink-0 flex items-center gap-2 border-b border-slate-800 bg-slate-900 px-3 pt-[var(--safe-top)] min-h-[calc(var(--header-h)+var(--safe-top))] shell-desktop:px-4">
+        <button
+          type="button"
+          ref={sidebar.toggleRef}
+          onClick={sidebar.toggle}
+          aria-label={sidebar.open ? t('sidebar.close') : t('sidebar.open')}
+          aria-expanded={sidebar.open}
+          aria-controls="app-sidebar"
+          aria-keyshortcuts="Control+Backslash Meta+Backslash"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 shell-desktop:h-8 shell-desktop:w-8"
+        >
+          <PanelLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
         <img src={brandMark} alt="" aria-hidden="true" className="h-6 w-6 rounded-md" />
         <div className="min-w-0 flex-1">
           <h1 className="text-sm font-semibold text-slate-100 leading-none">OVNIS · Ovnis-PR</h1>
@@ -68,6 +92,7 @@ export default function Dashboard() {
         <TopControls />
       </header>
 
+      <div style={{ display: 'contents' }} inert={covered}>
       {isMobile ? (
         <>
           <main className="relative flex-1 min-h-0">
@@ -100,7 +125,7 @@ export default function Dashboard() {
           </div>
 
           <aside className="w-[440px] shrink-0 border-l border-slate-800 bg-slate-950 flex flex-col min-h-0">
-            <Tabs defaultValue="cases" className="flex flex-col flex-1 min-h-0">
+            <Tabs value={view === 'map' ? 'cases' : view} onValueChange={setView} className="flex flex-col flex-1 min-h-0">
               <TabsList className="grid grid-cols-4 mx-2 mt-2 bg-slate-900">
                 <TabsTrigger value="cases" className="text-xs">{t('nav.cases')}</TabsTrigger>
                 <TabsTrigger value="stats" className="text-xs">{t('nav.stats')}</TabsTrigger>
@@ -123,6 +148,7 @@ export default function Dashboard() {
           </aside>
         </div>
       )}
+      </div>
 
       <CaseDetail case={selected} onClose={() => setSelected(null)} />
     </div>
