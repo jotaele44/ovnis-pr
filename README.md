@@ -170,6 +170,18 @@ how coordinates and confidence are distributed, how many real candidates are sta
 each research ledger holds. It never edits a ledger. The roadmap in
 [`docs/ROAD_TO_100.md`](docs/ROAD_TO_100.md) states its exit criteria against these counts.
 
+`python3 scripts/derive_municipalities.py` tests each case's coordinate against the municipio polygons and
+writes CANDIDATE municipios to `reports/municipality_derivations.json`, each with a review class. Many
+coordinates are a place-name centroid or a regional default point, so a derivation is never source
+evidence. The script never edits a case.
+
+The derivations that agree with the case's own location name are committed in
+`data/reference/case_municipio_derivations.csv`, one row per case, beside the master ledger rather than
+in it: the master ledger is append-only, and some cases hold a region label such as "southwest" in
+`municipality`. Each row records the method, the state `CANDIDATE_NOT_SOURCE_EVIDENCE` and the SHA-256 of
+the master ledger and polygons it came from. `--write-derivations` regenerates the file; CI runs `--check`,
+which fails when the file no longer matches the master ledger.
+
 <!-- PROJECT-OPERATING-CONTRACT:START -->
 ## Current development and certification contract
 
