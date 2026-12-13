@@ -173,7 +173,9 @@
           "dashboard/src/pages/Dashboard.jsx",
           "dashboard/src/components/ProgramTimeline.jsx",
           "dashboard/src/components/MobileNav.jsx",
-          "dashboard/src/components/TopControls.jsx"
+          "dashboard/src/components/TopControls.jsx",
+          "dashboard/src/components/GlassSidebar.jsx",
+          "dashboard/src/hooks/useGlassSidebar.js"
         ],
         "discoverability": [
           "dashboard/src/pages/Dashboard.jsx"
@@ -197,7 +199,8 @@
           "dashboard/src/components/TopControls.test.jsx",
           "dashboard/src/hooks/use-mobile.test.jsx",
           "dashboard/src/lib/locale.test.js",
-          "dashboard/src/lib/theme.test.js"
+          "dashboard/src/lib/theme.test.js",
+          "dashboard/src/components/GlassSidebar.test.jsx"
         ],
         "e2e": [
           "dashboard/tests/gui-parity.spec.mjs",
