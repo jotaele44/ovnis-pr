@@ -29,8 +29,15 @@ and the latest map release), then opens the dashboard when you press
 choice and there are no launch options; the dashboard has one page, so there is
 one place to start. You can tick "skip next time" to go straight in.
 
+Without a Guest/Operator choice the runtime installs no Guest guard, which is
+only right while the API has no route that changes anything.
+`tests/test_desktop_launchpad.py` fails if any module under `server/backend`
+gains a POST, PUT, PATCH or DELETE route. It needs the pinned `prii-desktop`,
+so it skips in ordinary test runs and runs in `desktop-build`, which also
+starts on changes to `server/backend`.
+
 `requirements-desktop.txt` pins a `prii-desktop` that includes the Launch Pad
-(0.3.0). If you set the app up before that pin moved, run
+(0.4.0). If you set the app up before that pin moved, run
 `python desktop/setup.py --force` once to install the newer runtime.
 
 ## How it works
