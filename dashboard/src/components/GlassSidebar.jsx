@@ -5,7 +5,8 @@ import { useLocale } from '@/lib/locale'
 import brandMark from '@/assets/icon-64.png?inline'
 
 // Destinations map onto the existing view state. The Map entry exists only in the
-// phone shell, where the map is its own view; on desktop the map is always visible.
+// phone shell, where the map is its own view; on desktop Cases is the map view
+// (the case list floats over it and can be hidden).
 const GROUPS = (mobile) => [
   {
     id: 'explore',

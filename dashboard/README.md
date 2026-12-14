@@ -46,10 +46,38 @@ breakpoint; `MOBILE_BREAKPOINT` in `src/hooks/use-mobile.jsx` and the
 
 | | Desktop (≥ 860px) | Mobile (< 860px) |
 |---|---|---|
-| Navigation | tabbed 440px side pane beside the map | bottom nav: Cases · Map · Statistics · Candidates · **More** (Activity, backend status) — never more than five |
-| Cases | table | touch cards; filters on labelled 44px fields |
-| Case detail | right-hand drawer | bottom sheet (≤ 85% of the screen) |
-| Header | brand + health + controls | 54px + top safe area; health collapses to its dot |
+| Navigation | four tabs in the header (Cases · Statistics · Candidates · Activity) and the glass sidebar | bottom nav: Cases · Map · Statistics · Candidates · **More** (Activity, backend status) — never more than five |
+| Map | fills the window behind the header, sidebar and panels | fills the window in the Map view |
+| Cases | table in a 440px panel floating over the map; the **Case list** button hides it | touch cards in a full sheet over the map; filters on labelled 44px fields |
+| Statistics, Candidates, Activity | normal full-width pages (the map is hidden, not unmounted) | normal pages |
+| Case detail | non-modal inspector on the right, below the header; the map stays usable | modal bottom sheet (≤ 85% of the screen) |
+| Header | brand + tabs + health + controls, translucent over the map | 54px + top safe area; health collapses to its dot |
+
+### Full-window map
+The dashboard follows the federation's spatial-first profile (thehub-pr ADR 0020,
+`FEDERATION_GUI_STANDARD.md` section 4.1):
+
+- **One map for the whole visit.** `CaseMap` is mounted once by
+  `src/pages/Dashboard.jsx` in a fixed region the size of the window. Changing
+  view never unmounts it, so the camera, the Heatmap / Terrain / Density
+  switches, the date filter and the spatial tools survive.
+- **Chrome floats and never resizes the map.** The header, the glass sidebar,
+  the case list (`src/components/overlay/`) and the case record sit over the
+  map. Opening or closing any of them leaves the canvas at the window's size.
+  The open sidebar still moves the header and panels aside, not the map.
+- **Insets, not resizing.** `Dashboard.jsx` measures how much of each edge the
+  chrome covers and passes it to `CaseMap` as `insets`. The map uses it twice:
+  its legend, layer buttons and zoom control are laid out inside the free part,
+  and selecting a case that has coordinates eases the camera so the case lands
+  in the free part. A case without coordinates does not move the camera.
+- **Only map data floats over the map.** Cases are drawn on the map, so the case
+  list is a panel over it. Statistics, Candidates and Activity are not, so they
+  are ordinary pages and the map is hidden (and inert) while one is open.
+- **Map only.** The header's map-only button, or `Alt+M`, hides every control;
+  **Show controls**, `Esc` or `Alt+M` brings them back, and focus follows.
+- **Stacking** uses the federation layer variables (`--fd-layer-*` in
+  `src/index.css`): map 0, map controls 10, header 20, panels 30, sidebar and
+  case record 50.
 
 Touch targets on the mobile shell are at least 44px, the document never scrolls
 sideways, `viewport-fit=cover` plus `env(safe-area-inset-*)` keep content clear

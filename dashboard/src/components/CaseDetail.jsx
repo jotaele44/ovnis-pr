@@ -18,12 +18,17 @@ export default function CaseDetail({ case: c, onClose }) {
   const agency = c ? sourceFamilyMeta(c.source_family) : null
   const link = c ? sourceUrl(c) : null
   return (
-    <Sheet open={!!c} onOpenChange={(o) => !o && onClose?.()}>
-      {/* Desktop: right-hand drawer. Mobile: a bottom sheet (no persistent
-          inspector), capped so the map/list stays visible behind it and padded
-          for the home indicator. */}
+    <Sheet open={!!c} onOpenChange={(o) => !o && onClose?.()} modal={isMobile}>
+      {/* Desktop: a non-modal inspector on the right, below the header. Nothing
+          is dimmed and the map behind it stays usable, so panning the map or
+          choosing another case must not dismiss it: it closes with its button
+          or Esc. Mobile: a modal bottom sheet (no persistent inspector), capped
+          so the map/list stays visible behind it and padded for the home
+          indicator. */}
       <SheetContent
         side={isMobile ? 'bottom' : 'right'}
+        onInteractOutside={isMobile ? undefined : (event) => event.preventDefault()}
+        style={isMobile ? undefined : { top: 'calc(var(--header-h) + var(--safe-top))', height: 'auto', maxWidth: 'min(100vw, 29rem)' }}
         className={cn(
           'bg-slate-950 border-slate-800 text-slate-200 overflow-y-auto',
           isMobile

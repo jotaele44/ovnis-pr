@@ -60,6 +60,20 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --header-h: 54px;
+  /* Stacking and overlay layout (thehub-pr FEDERATION_GUI_STANDARD.md section 4.1).
+     Same values as the federation tokens; this app pins an older package. */
+  --fd-layer-base: 0;
+  --fd-layer-map-control: 10;
+  --fd-layer-sticky: 20;
+  --fd-layer-overlay: 30;
+  --fd-layer-dropdown: 40;
+  --fd-layer-drawer: 50;
+  --fd-layer-modal: 60;
+  --fd-layer-toast: 70;
+  --fd-layer-critical: 80;
+  --fd-layout-overlay-gap: 0.75rem;
+  --fd-layout-overlay-panel: 20rem;
+  --fd-layout-overlay-rail: 3rem;
   --bottom-nav-h: 56px;
   --touch-target: 44px;
   --font-heading: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -264,4 +278,115 @@ html {
   background: var(--panel-bg);
   backdrop-filter: blur(12px);
   border: 1px solid var(--glow-border);
+}
+
+/* Full-window map workspace (thehub-pr ADR 0020). The map is a fixed backdrop the
+   size of the window; the header, sidebar, panels and bottom navigation float
+   over it and never change its size. */
+.ovnis-map-host {
+  position: fixed;
+  inset: 0;
+  z-index: var(--fd-layer-base);
+}
+/* Hidden, not removed: the canvas keeps its size, camera and layers. MapLibre
+   sets `visibility: visible` on its attribution, hence the descendant rule. */
+.ovnis-map-host[data-visible="false"],
+.ovnis-map-host[data-visible="false"] * { visibility: hidden !important; }
+
+.ovnis-map-frame {
+  position: absolute;
+  top: var(--map-inset-top, 0px);
+  right: var(--map-inset-right, 0px);
+  bottom: var(--map-inset-bottom, 0px);
+  left: var(--map-inset-left, 0px);
+  z-index: var(--fd-layer-map-control);
+  pointer-events: none;
+  container-type: inline-size;
+}
+/* Desktop: when the sidebar and a panel leave only a narrow strip of map, the
+   layer buttons keep it and the tier legend steps aside. */
+@media (width >= 860px) {
+  @container (max-width: 460px) {
+    .ovnis-map-legend { display: none; }
+  }
+}
+/* MapLibre's own corners (zoom, attribution) follow the same frame. */
+.ovnis-map .maplibregl-ctrl-top-left,
+.ovnis-map .maplibregl-ctrl-bottom-left { left: var(--map-inset-left, 0px); }
+.ovnis-map .maplibregl-ctrl-top-right,
+.ovnis-map .maplibregl-ctrl-bottom-right { right: var(--map-inset-right, 0px); }
+.ovnis-map .maplibregl-ctrl-top-left,
+.ovnis-map .maplibregl-ctrl-top-right { top: var(--map-inset-top, 0px); }
+.ovnis-map .maplibregl-ctrl-bottom-left,
+.ovnis-map .maplibregl-ctrl-bottom-right { bottom: var(--map-inset-bottom, 0px); }
+
+.ovnis-header {
+  position: relative;
+  z-index: var(--fd-layer-sticky);
+  background: color-mix(in srgb, hsl(var(--card)) 82%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+.ovnis-content {
+  position: relative;
+  z-index: var(--fd-layer-overlay);
+}
+/* Over the map the content area is only a frame for floating panels: what is not
+   a panel lets the pointer through to the map. */
+.ovnis-content[data-over-map="true"] { pointer-events: none; }
+
+.ovnis-overlay-panel {
+  position: absolute;
+  top: var(--fd-layout-overlay-gap);
+  right: var(--fd-layout-overlay-gap);
+  bottom: var(--fd-layout-overlay-gap);
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100% - 2 * var(--fd-layout-overlay-gap)));
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, hsl(var(--background)) 94%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.45);
+  pointer-events: auto;
+}
+.ovnis-overlay-panel[hidden] { display: none; }
+
+.ovnis-chrome-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: hsl(var(--foreground));
+  background: color-mix(in srgb, hsl(var(--card)) 82%, transparent);
+}
+@media (width < 1280px) {
+  .ovnis-chrome-button[data-compact="true"] { justify-content: center; width: 2rem; padding: 0; }
+  .ovnis-chrome-button[data-compact="true"] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.ovnis-chrome-button:hover { background: hsl(var(--secondary)); }
+.ovnis-chrome-button[aria-pressed="true"] {
+  border-color: hsl(var(--primary) / 0.45);
+  color: hsl(var(--primary));
+}
+.ovnis-show-controls {
+  position: fixed;
+  top: calc(var(--fd-layout-overlay-gap) + var(--safe-top));
+  right: calc(var(--fd-layout-overlay-gap) + var(--safe-right));
+  z-index: var(--fd-layer-overlay);
+  min-height: var(--touch-target);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+@media (forced-colors: active) {
+  .ovnis-header,
+  .ovnis-overlay-panel,
+  .ovnis-chrome-button { border: 1px solid CanvasText; background: Canvas; }
 }

@@ -1,6 +1,9 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+
+const shell = vi.hoisted(() => ({ mobile: false }));
+vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => shell.mobile }));
 
 import CaseDetail from '@/components/CaseDetail';
 
@@ -138,5 +141,34 @@ describe('CaseDetail — the rest of the record', () => {
     render(<CaseDetail case={null} />);
 
     expect(screen.queryByText(/PR-1975-003/)).not.toBeInTheDocument();
+  });
+});
+
+// The map fills the window behind the record (thehub-pr ADR 0020). On desktop the
+// record is an inspector beside it, so nothing may dim or lock the page; on a
+// phone it stays a modal bottom sheet.
+describe('CaseDetail — inspector on desktop, sheet on a phone', () => {
+  const dimmer = () => document.querySelector('[data-state="open"].bg-black\\/80');
+
+  it('does not dim or lock the page on desktop, and starts below the header', () => {
+    shell.mobile = false;
+    openCase();
+    const dialog = screen.getByRole('dialog');
+    expect(dimmer()).toBeNull();
+    expect(document.body.style.pointerEvents).not.toBe('none');
+    expect(dialog.style.top).toContain('--header-h');
+    expect(dialog.className).toContain('right-0');
+  });
+
+  it('is a modal bottom sheet on a phone', () => {
+    shell.mobile = true;
+    try {
+      openCase();
+      expect(dimmer()).not.toBeNull();
+      expect(screen.getByRole('dialog').className).toContain('bottom-0');
+      expect(screen.getByRole('dialog').style.top).toBe('');
+    } finally {
+      shell.mobile = false;
+    }
   });
 });

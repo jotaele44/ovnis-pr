@@ -126,8 +126,30 @@ function caseInRange(properties, start, end) {
   return true
 }
 
-export default function CaseMap({ geojson, onSelect }) {
+// The map fills the window and the header, sidebar and panels float over it
+// (thehub-pr ADR 0020). `insets` is how much of each edge that chrome covers, in
+// CSS pixels. It never resizes the map: it only keeps the map's own controls out
+// from under the chrome and shifts camera moves into the part left uncovered.
+export const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 })
+
+export function insetOffset(insets = NO_INSETS) {
+  return [(insets.left - insets.right) / 2, (insets.top - insets.bottom) / 2]
+}
+
+// [lon, lat] of a case that has coordinates; null for one that does not, so an
+// unmapped case never moves the camera.
+export function caseCenter(record) {
+  const lat = record?.location?.lat
+  const lon = record?.location?.lon
+  return Number.isFinite(lat) && Number.isFinite(lon) ? [lon, lat] : null
+}
+
+const FOCUS_ZOOM = 11
+
+export default function CaseMap({ geojson, onSelect, insets = NO_INSETS, focus = null, active = true, children = null }) {
   const containerRef = useRef(null)
+  const insetsRef = useRef(insets)
+  insetsRef.current = insets
   const mapRef = useRef(null)
   const readyRef = useRef(false)
   const spatialToolActiveRef = useRef(false)
@@ -354,6 +376,28 @@ export default function CaseMap({ geojson, onSelect }) {
     return () => map.off('sourcedata', onSourceData)
   }, [densityMode, densityState, mapReady])
 
+  // Centre the selected case in the part of the map no panel covers. Waits one
+  // frame so the insets already include the case record that opens with it.
+  const focusId = focus?.case_id ?? null
+  const focusRef = useRef(focus)
+  focusRef.current = focus
+  useEffect(() => {
+    const center = caseCenter(focusRef.current)
+    if (!mapReady || !mapRef.current || !center) return undefined
+    const frame = requestAnimationFrame(() => {
+      const map = mapRef.current
+      if (!map) return
+      map.easeTo({ center, zoom: Math.max(map.getZoom(), FOCUS_ZOOM), offset: insetOffset(insetsRef.current), duration: 600 })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusId, mapReady])
+
+  // While another page covers it the canvas is hidden, and a window resize in
+  // that time is not seen by MapLibre; measure once on the way back.
+  useEffect(() => {
+    if (active && mapReady) mapRef.current?.resize()
+  }, [active, mapReady])
+
   const spatialToolTargets = useMemo(
     () => ({ Cases: () => filteredGeojson.features }),
     [filteredGeojson],
@@ -369,12 +413,24 @@ export default function CaseMap({ geojson, onSelect }) {
   }
 
   return (
-    <div className="relative h-full w-full">
+    <div
+      className="ovnis-map relative h-full w-full"
+      style={{
+        '--map-inset-top': `${insets.top}px`,
+        '--map-inset-right': `${insets.right}px`,
+        '--map-inset-bottom': `${insets.bottom}px`,
+        '--map-inset-left': `${insets.left}px`,
+      }}
+    >
       <div ref={containerRef} className="h-full w-full" />
+
+      {/* Everything drawn over the map sits in this frame: the part of the window
+          no header, sidebar or panel covers. */}
+      <div className="ovnis-map-frame">
 
       {/* Phone: a wrapped strip along the bottom (clear of the zoom control) instead of
           a top-left box that collided with the layer buttons. */}
-      <div className={`pointer-events-none absolute left-2 top-2 rounded bg-slate-900/80 px-2.5 py-2 text-[11px] text-slate-300 ${showTools ? 'shell-mobile:hidden ' : ''}shell-mobile:top-auto shell-mobile:bottom-9 shell-mobile:right-14 shell-mobile:flex shell-mobile:flex-wrap shell-mobile:gap-x-3 shell-mobile:gap-y-0.5`}>
+      <div className={`ovnis-map-legend pointer-events-none absolute left-2 top-2 rounded bg-slate-900/80 px-2.5 py-2 text-[11px] text-slate-300 ${showTools ? 'shell-mobile:hidden ' : ''}shell-mobile:top-auto shell-mobile:bottom-9 shell-mobile:right-14 shell-mobile:flex shell-mobile:flex-wrap shell-mobile:gap-x-3 shell-mobile:gap-y-0.5`}>
         <div className="mb-1.5 text-[10px] uppercase tracking-wide text-slate-400 shell-mobile:mb-0 shell-mobile:w-full">Evidence tier</div>
         {TIER_LEGEND.map(({ tier, color, label }) => (
           <div key={tier} className="mb-0.5 flex items-center gap-1.5 last:mb-0 shell-mobile:mb-0">
@@ -400,7 +456,7 @@ export default function CaseMap({ geojson, onSelect }) {
         )}
       </div>
 
-      <div className="absolute right-2 top-2 flex flex-col items-end gap-1.5 shell-mobile:left-2">
+      <div className="pointer-events-auto absolute right-2 top-2 flex flex-col items-end gap-1.5 shell-mobile:left-2">
         <div className="flex flex-wrap justify-end gap-1.5">
           <button
             type="button"
@@ -479,7 +535,9 @@ export default function CaseMap({ geojson, onSelect }) {
         </div>
       </div>
 
-      {showTools && <SpatialToolsPanel {...spatialTools} />}
+      {showTools && <div className="pointer-events-auto"><SpatialToolsPanel {...spatialTools} /></div>}
+      {children}
+      </div>
     </div>
   )
 }
