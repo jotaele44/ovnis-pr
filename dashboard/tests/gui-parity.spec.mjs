@@ -216,3 +216,110 @@ test("Glass sidebar is open on desktop, switches views, hides and remembers its 
   await page.keyboard.press("Control+Backslash");
   await expect(panel).toBeVisible();
 });
+
+// Full-window map workspace (thehub-pr ADR 0020). The map is a fixed backdrop the
+// size of the window; the header, sidebar, case list and case record float over
+// it. These tests fail if any of that chrome starts taking room from the map
+// again, or if leaving the map view throws the map away.
+const canvasBox = (page) =>
+  page.evaluate(() => {
+    const rect = document.querySelector("canvas.maplibregl-canvas").getBoundingClientRect();
+    return [rect.x, rect.y, rect.width, rect.height].map(Math.round).join(",");
+  });
+const tagCanvas = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("canvas.maplibregl-canvas");
+    canvas.dataset.probe ||= String(Math.random());
+    return canvas.dataset.probe;
+  });
+const overlaps = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+
+test("the map fills the window and no sidebar, panel, record or map-only switch resizes it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("region", { name: "Case map" })).toBeVisible();
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  const full = "0,0,1440,900";
+  expect(await canvasBox(page)).toBe(full);
+
+  // The map's own controls sit in the part no chrome covers.
+  const panel = page.getByRole("region", { name: "Cases", exact: true });
+  await expect(panel).toBeVisible();
+  for (const control of ["Zoom in", "Spatial tools", "Heatmap"]) {
+    const box = await page.getByRole("button", { name: control, exact: true }).boundingBox();
+    for (const chrome of [panel, page.locator("aside.glass-sidebar"), page.getByRole("banner")]) {
+      expect(overlaps(box, await chrome.boundingBox()), `${control} is under chrome`).toBe(false);
+    }
+  }
+
+  await page.getByRole("button", { name: "Close navigation" }).click();
+  await expect(page.locator("aside.glass-sidebar")).toBeHidden();
+  expect(await canvasBox(page)).toBe(full);
+
+  // Closing the case list hides it, keeps it mounted, and returns focus to its switch.
+  const listSwitch = page.getByRole("button", { name: "Case list" });
+  await expect(listSwitch).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Close Cases" }).click();
+  await expect(panel).toBeHidden();
+  await expect(listSwitch).toBeFocused();
+  await expect(listSwitch).toHaveAttribute("aria-pressed", "false");
+  expect(await canvasBox(page)).toBe(full);
+  await listSwitch.click();
+  await expect(panel).toBeVisible();
+
+  // The case record is an inspector, not a modal: the map behind it still works.
+  await panel.getByRole("row").nth(1).click();
+  const record = page.getByRole("dialog");
+  await expect(record).toBeVisible();
+  expect(await canvasBox(page)).toBe(full);
+  const zoom = page.getByRole("button", { name: "Zoom in" });
+  expect(overlaps(await zoom.boundingBox(), await record.boundingBox())).toBe(false);
+  await zoom.click();
+  await expect(record).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(record).toHaveCount(0);
+
+  // Map only hides every control; Esc and Alt+M bring them back.
+  await page.getByRole("button", { name: "Map only" }).click();
+  const show = page.getByRole("button", { name: "Show controls" });
+  await expect(show).toBeFocused();
+  await expect(page.getByRole("banner")).toBeHidden();
+  await expect(panel).toBeHidden();
+  expect(await canvasBox(page)).toBe(full);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Map only" })).toBeFocused();
+  await page.keyboard.press("Alt+KeyM");
+  await expect(show).toBeVisible();
+  await show.click();
+  await expect(panel).toBeVisible();
+  expect(await canvasBox(page)).toBe(full);
+});
+
+test("Statistics is a normal page; the map behind it is kept, with its layers and date filter", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  const probe = await tagCanvas(page);
+  await page.getByRole("button", { name: "Heatmap" }).click();
+  await page.getByLabel("Filter cases from date").fill("1990-01-01");
+  const shown = await page.getByText(/\d+ shown/).textContent();
+
+  await page.getByRole("tab", { name: "Statistics" }).click();
+  await expect(page.getByText("Cases by decade")).toBeVisible();
+  const map = page.getByRole("region", { name: "Case map", includeHidden: true });
+  await expect(map).toBeHidden();
+  await expect(map).toHaveAttribute("inert", "");
+  // Nothing of the hidden map shows through the page, attribution included.
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Case list" })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("tab", { name: "Cases" }).click();
+  await expect(map).toBeVisible();
+  expect(await tagCanvas(page)).toBe(probe);
+  await expect.poll(() => canvasBox(page)).toBe("0,0,1280,800");
+  await expect(page.getByRole("button", { name: "Heatmap" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Filter cases from date")).toHaveValue("1990-01-01");
+  await expect(page.getByText(/\d+ shown/)).toHaveText(shown);
+});

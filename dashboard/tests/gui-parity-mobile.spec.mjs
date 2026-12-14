@@ -132,6 +132,47 @@ test.describe("iPhone portrait 390x844", () => {
     expect(await hasNoHorizontalOverflow(page)).toBe(true);
   });
 
+  test("one map survives the trip through the other views, and map-only hides the shell", async ({ page }) => {
+    await openCases(page);
+    const nav = page.getByRole("navigation", { name: "OVNIS mobile navigation" });
+    const canvas = page.locator("canvas.maplibregl-canvas");
+    // Behind the case list the map exists but is hidden and takes no focus.
+    await expect(canvas).toBeHidden();
+    await expect(page.locator(".maplibregl-ctrl-attrib")).toBeHidden();
+    const tag = () =>
+      canvas.evaluate((node) => {
+        node.dataset.probe ||= String(Math.random());
+        return node.dataset.probe;
+      });
+    const probe = await tag();
+
+    await nav.getByRole("button", { name: "Map" }).click();
+    await expect(canvas).toBeVisible();
+    const size = () => canvas.evaluate((node) => { const r = node.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); });
+    expect(await size()).toBe("0,0,390,844");
+    await page.getByRole("button", { name: "Terrain" }).click();
+
+    await nav.getByRole("button", { name: "Statistics" }).click();
+    await expect(canvas).toBeHidden();
+    await nav.getByRole("button", { name: "Cases" }).click();
+    await nav.getByRole("button", { name: "Map" }).click();
+    await expect(canvas).toBeVisible();
+    expect(await tag()).toBe(probe);
+    await expect(page.getByRole("button", { name: "Terrain" })).toHaveAttribute("aria-pressed", "true");
+
+    const mapOnly = page.getByRole("button", { name: "Map only" });
+    const target = await mapOnly.boundingBox();
+    expect(target.width).toBeGreaterThanOrEqual(44);
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    await mapOnly.click();
+    await expect(nav).toBeHidden();
+    await expect(page.getByRole("banner")).toBeHidden();
+    expect(await size()).toBe("0,0,390,844");
+    await page.getByRole("button", { name: "Show controls" }).click();
+    await expect(nav).toBeVisible();
+    expect(await hasNoHorizontalOverflow(page)).toBe(true);
+  });
+
   test("language and theme switch from the header and persist across a reload", async ({ page }) => {
     await openCases(page);
     await page.getByRole("button", { name: "Español" }).click();
@@ -173,10 +214,10 @@ test.describe("phone landscape 844x390", () => {
   });
 });
 
-test.describe("desktop 1440x900 keeps the side-pane layout", () => {
+test.describe("desktop 1440x900 keeps the tabbed layout", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("no bottom navigation; the tabbed side pane is present", async ({ page }) => {
+  test("no bottom navigation; the four views are tabs", async ({ page }) => {
     await openCases(page);
     await expect(page.getByRole("navigation", { name: "OVNIS mobile navigation" })).toHaveCount(0);
     await expect(page.getByRole("tablist")).toBeVisible();

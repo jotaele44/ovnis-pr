@@ -175,7 +175,9 @@
           "dashboard/src/components/MobileNav.jsx",
           "dashboard/src/components/TopControls.jsx",
           "dashboard/src/components/GlassSidebar.jsx",
-          "dashboard/src/hooks/useGlassSidebar.js"
+          "dashboard/src/hooks/useGlassSidebar.js",
+          "dashboard/src/components/overlay/OverlayPanel.jsx",
+          "dashboard/src/components/overlay/useOverlayLayout.js"
         ],
         "discoverability": [
           "dashboard/src/pages/Dashboard.jsx"
@@ -200,7 +202,10 @@
           "dashboard/src/hooks/use-mobile.test.jsx",
           "dashboard/src/lib/locale.test.js",
           "dashboard/src/lib/theme.test.js",
-          "dashboard/src/components/GlassSidebar.test.jsx"
+          "dashboard/src/components/GlassSidebar.test.jsx",
+          "dashboard/src/components/CaseMap.focus.test.jsx",
+          "dashboard/src/components/CaseDetail.test.jsx",
+          "dashboard/src/components/overlay/overlay.test.jsx"
         ],
         "e2e": [
           "dashboard/tests/gui-parity.spec.mjs",

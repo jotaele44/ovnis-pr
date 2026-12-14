@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { PanelLeft } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Eye, List, Maximize2, PanelLeft } from 'lucide-react'
 import { useGeojson, useCases, useHealth } from '@/lib/hooks'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import CaseMap from '@/components/CaseMap'
+import CaseMap, { NO_INSETS } from '@/components/CaseMap'
 import CaseGrid from '@/components/CaseGrid'
 import CaseDetail from '@/components/CaseDetail'
 import StatsPanel from '@/components/StatsPanel'
@@ -12,6 +12,8 @@ import MobileNav from '@/components/MobileNav'
 import GlassSidebar from '@/components/GlassSidebar'
 import { useGlassSidebar } from '@/hooks/useGlassSidebar'
 import TopControls from '@/components/TopControls'
+import { OverlayPanel, OverlayToggle } from '@/components/overlay/OverlayPanel'
+import { useOverlayLayout } from '@/components/overlay/useOverlayLayout'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useLocale } from '@/lib/locale'
 import brandMark from "@/assets/icon-64.png?inline";
@@ -25,15 +27,32 @@ const PROGRAM_TIMELINE = [
   { id:'ovnis-cert', phase:'BLOCKED', title:'Corpus certification', detail:'Final promotion waits on source closure, duplicate/edge adjudication, and zero unresolved residue in scope.', category:'Certification' },
 ]
 
+// Statistics, Candidates and Activity show data that is not drawn on the map, so
+// they are ordinary pages. Cases and Map are views of the map itself.
+const MAP_VIEWS = ['cases', 'map']
+const PANEL_GAP = 12
+const DETAIL_WIDTH = 464
+const MIN_FREE_WIDTH = 320
+
+const sameInsets = (a, b) => a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left
+
 export default function Dashboard() {
   const { data: geojson } = useGeojson()
   const { data: cases = [] } = useCases()
   const { data: health, isError: healthError, isLoading: healthLoading } = useHealth()
   const [selected, setSelected] = useState(null)
   const [view, setView] = useState('cases')
+  const [mapOnly, setMapOnly] = useState(false)
+  const [insets, setInsets] = useState(NO_INSETS)
   const isMobile = useIsMobile()
   const sidebar = useGlassSidebar()
+  const panels = useOverlayLayout('ovnis.panels', ['cases'], { defaultOpen: ['cases'] })
   const { t } = useLocale()
+  const headerRef = useRef(null)
+  const panelRef = useRef(null)
+  const navRef = useRef(null)
+  const mapOnlyRef = useRef(null)
+  const showControlsRef = useRef(null)
 
   const up = !healthError && health?.status === 'ok'
   // Three states, not two. "connecting…" was shown indefinitely once the health
@@ -48,6 +67,68 @@ export default function Dashboard() {
     setSelected(full ?? props)
   }
 
+  // One map for the whole visit. It is shown on the map views and only hidden,
+  // never unmounted, elsewhere, so its camera, layers and filters survive. On a
+  // phone the case list is a full sheet over it, so there it shows on Map only.
+  const mapVisible = isMobile ? view === 'map' : MAP_VIEWS.includes(view)
+  const chromeHidden = mapOnly && mapVisible
+  const casesOpen = panels.isOpen('cases')
+  const sidebarOpen = sidebar.open && !chromeHidden
+  const hasSelection = Boolean(selected)
+
+  // How much of each edge the floating chrome covers. Passed to the map so its
+  // controls and camera moves use the free part; the map itself is never resized.
+  const measure = useCallback(() => {
+    if (chromeHidden) return NO_INSETS
+    const aside = document.getElementById('app-sidebar')
+    const left = sidebarOpen && !sidebar.mobile && aside ? aside.offsetLeft + aside.offsetWidth + PANEL_GAP : 0
+    let right = 0
+    if (!isMobile) {
+      if (casesOpen) right = (panelRef.current?.offsetWidth || 440) + 2 * PANEL_GAP
+      if (hasSelection) right = Math.max(right, Math.min(DETAIL_WIDTH, window.innerWidth))
+      // A narrow window keeps a usable strip of map rather than none.
+      right = Math.max(0, Math.min(right, window.innerWidth - left - MIN_FREE_WIDTH))
+    }
+    return {
+      top: headerRef.current?.offsetHeight ?? 0,
+      right,
+      bottom: isMobile ? navRef.current?.offsetHeight ?? 0 : 0,
+      left,
+    }
+  }, [chromeHidden, sidebarOpen, sidebar.mobile, isMobile, casesOpen, hasSelection])
+
+  useLayoutEffect(() => {
+    const update = () => setInsets((current) => {
+      const next = measure()
+      return sameInsets(current, next) ? current : next
+    })
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [measure, view])
+
+  // Map only: hide every control, leave one button (and Esc / Alt+M) to bring
+  // them back. Focus follows, so a keyboard user is never left on a hidden control.
+  const wasHidden = useRef(false)
+  useEffect(() => {
+    if (chromeHidden) showControlsRef.current?.focus()
+    else if (wasHidden.current) mapOnlyRef.current?.focus()
+    wasHidden.current = chromeHidden
+  }, [chromeHidden])
+  useEffect(() => {
+    if (!mapVisible) return undefined
+    const onKey = (event) => {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyM') {
+        event.preventDefault()
+        setMapOnly((value) => !value)
+      } else if (event.key === 'Escape' && chromeHidden && !hasSelection) {
+        setMapOnly(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mapVisible, chromeHidden, hasSelection])
+
   const mapLegend = (
     <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-slate-900/80 px-2 py-1 text-[11px] text-slate-400">
       {t('map.legend', { count: geojson?.features?.length ?? 0 })}
@@ -55,19 +136,45 @@ export default function Dashboard() {
   )
 
   // Behind the full-screen mobile overlay nothing may take focus.
-  const covered = sidebar.mobile && sidebar.open
+  const covered = sidebar.mobile && sidebarOpen
+
+  // On desktop the four views are tabs in the header; on a phone they are the
+  // bottom navigation.
+  const tab = view === 'map' ? 'cases' : view
+  const Shell = isMobile ? Fragment : Tabs
+  const shellProps = isMobile ? {} : { value: tab, onValueChange: setView, className: 'contents' }
+  const page = 'mx-auto h-full w-full max-w-5xl'
 
   return (
     <div
       className="ovnis-pushed flex flex-col h-dvh bg-slate-950 text-slate-200 pl-[var(--safe-left)] pr-[var(--safe-right)]"
-      data-sidebar={sidebar.open ? 'open' : 'closed'}
+      data-sidebar={sidebarOpen ? 'open' : 'closed'}
       data-instant={sidebar.instant ? 'true' : undefined}
     >
-      <GlassSidebar sidebar={sidebar} id="app-sidebar" view={view} onChange={setView} shellMobile={isMobile} />
-      {/* Sticky header: 54px + the top safe area (notch / status bar). On a phone
+      <div
+        role="region"
+        aria-label={t('shell.map')}
+        className="ovnis-map-host"
+        data-visible={mapVisible ? 'true' : 'false'}
+        inert={!mapVisible || covered}
+      >
+        <CaseMap geojson={geojson} onSelect={selectByProps} insets={insets} focus={selected} active={mapVisible}>
+          {mapLegend}
+        </CaseMap>
+      </div>
+
+      <GlassSidebar sidebar={chromeHidden ? { ...sidebar, open: false } : sidebar} id="app-sidebar" view={view} onChange={setView} shellMobile={isMobile} />
+
+      <Shell {...shellProps}>
+      {/* Header: 54px + the top safe area (notch / status bar). On a phone
           the health text collapses to its dot (the text moves to the More sheet and
           stays available to screen readers) so the controls fit at 390px. */}
-      <header inert={covered} className="shrink-0 flex items-center gap-2 border-b border-slate-800 bg-slate-900 px-3 pt-[var(--safe-top)] min-h-[calc(var(--header-h)+var(--safe-top))] shell-desktop:px-4">
+      <header
+        ref={headerRef}
+        hidden={chromeHidden}
+        inert={covered || chromeHidden}
+        className="ovnis-header shrink-0 flex items-center gap-2 border-b border-slate-800 px-3 pt-[var(--safe-top)] min-h-[calc(var(--header-h)+var(--safe-top))] shell-desktop:px-4"
+      >
         <button
           type="button"
           ref={sidebar.toggleRef}
@@ -80,33 +187,55 @@ export default function Dashboard() {
         >
           <PanelLeft className="h-4 w-4" aria-hidden="true" />
         </button>
-        <img src={brandMark} alt="" aria-hidden="true" className="h-6 w-6 rounded-md" />
+        <img src={brandMark} alt="" aria-hidden="true" className="h-6 w-6 shrink-0 rounded-md" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-sm font-semibold text-slate-100 leading-none">OVNIS · Ovnis-PR</h1>
+          <h1 className="truncate text-sm font-semibold text-slate-100 leading-none">OVNIS · Ovnis-PR</h1>
           <p className="mt-0.5 truncate text-[11px] text-slate-400">{t('app.subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-400">
+        {!isMobile && (
+          <TabsList aria-label={t('shell.views')} className="grid shrink-0 grid-cols-4 bg-slate-900">
+            <TabsTrigger value="cases" className="text-xs max-xl:px-2">{t('nav.cases')}</TabsTrigger>
+            <TabsTrigger value="stats" className="text-xs max-xl:px-2">{t('nav.stats')}</TabsTrigger>
+            <TabsTrigger value="candidates" className="text-xs max-xl:px-2">{t('nav.candidates')}</TabsTrigger>
+            <TabsTrigger value="activity" className="text-xs max-xl:px-2">{t('nav.activity')}</TabsTrigger>
+          </TabsList>
+        )}
+        <div className="flex min-w-0 items-center gap-2 text-xs text-slate-400">
           <span className={`inline-flex h-2 w-2 shrink-0 rounded-full ${up ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
-          <span role={healthError ? 'alert' : undefined} className={isMobile ? 'sr-only' : undefined}>{healthLabel}</span>
+          <span role={healthError ? 'alert' : undefined} className={isMobile ? 'sr-only' : 'truncate max-[1399px]:sr-only'}>{healthLabel}</span>
         </div>
+        {mapVisible && !isMobile && (
+          <OverlayToggle id="cases" label={t('shell.caseList')} icon={List} open={casesOpen} onToggle={() => panels.toggle('cases')} className="shrink-0" />
+        )}
+        {mapVisible && (
+          <button
+            type="button"
+            ref={mapOnlyRef}
+            onClick={() => setMapOnly(true)}
+            aria-label={t('shell.mapOnly')}
+            aria-keyshortcuts="Alt+M"
+            title={t('shell.mapOnly')}
+            className="ovnis-chrome-button shrink-0 justify-center px-0 w-8 shell-mobile:h-11 shell-mobile:w-11"
+          >
+            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
         <TopControls />
       </header>
 
-      <div style={{ display: 'contents' }} inert={covered}>
+      <div
+        className="ovnis-content flex flex-1 min-h-0 flex-col"
+        data-over-map={mapVisible ? 'true' : 'false'}
+        hidden={chromeHidden}
+        inert={covered || chromeHidden}
+      >
       {isMobile ? (
-        <>
           <main className="relative flex-1 min-h-0">
             {/* The case list stays mounted so its search, filters and page survive a
                 trip to another view; the others mount on demand. */}
             <section hidden={view !== 'cases'} className="h-full">
               <CaseGrid cases={cases} selectedId={selected?.case_id} onSelect={setSelected} />
             </section>
-            {view === 'map' && (
-              <section className="relative h-full">
-                <CaseMap geojson={geojson} onSelect={selectByProps} />
-                {mapLegend}
-              </section>
-            )}
             {view === 'stats' && <section className="h-full"><StatsPanel /></section>}
             {view === 'candidates' && <section className="h-full"><CandidateReview /></section>}
             {view === 'activity' && (
@@ -115,40 +244,47 @@ export default function Dashboard() {
               </section>
             )}
           </main>
-          <MobileNav view={view} onChange={setView} status={healthLabel} />
-        </>
       ) : (
-        <div className="flex flex-1 min-h-0">
-          <div className="relative flex-1 min-w-0">
-            <CaseMap geojson={geojson} onSelect={selectByProps} />
-            {mapLegend}
-          </div>
-
-          <aside className="w-[440px] shrink-0 border-l border-slate-800 bg-slate-950 flex flex-col min-h-0">
-            <Tabs value={view === 'map' ? 'cases' : view} onValueChange={setView} className="flex flex-col flex-1 min-h-0">
-              <TabsList className="grid grid-cols-4 mx-2 mt-2 bg-slate-900">
-                <TabsTrigger value="cases" className="text-xs">{t('nav.cases')}</TabsTrigger>
-                <TabsTrigger value="stats" className="text-xs">{t('nav.stats')}</TabsTrigger>
-                <TabsTrigger value="candidates" className="text-xs">{t('nav.candidates')}</TabsTrigger>
-                <TabsTrigger value="activity" className="text-xs">{t('nav.activity')}</TabsTrigger>
-              </TabsList>
-              <TabsContent value="cases" className="flex-1 min-h-0 mt-2">
-                <CaseGrid cases={cases} selectedId={selected?.case_id} onSelect={setSelected} />
-              </TabsContent>
-              <TabsContent value="stats" className="flex-1 min-h-0 mt-2">
-                <StatsPanel />
-              </TabsContent>
-              <TabsContent value="candidates" className="flex-1 min-h-0 mt-2">
-                <CandidateReview />
-              </TabsContent>
-              <TabsContent value="activity" className="flex-1 min-h-0 mt-2 overflow-y-auto p-2">
-                <ProgramTimeline producerId="ovnis-pr" items={PROGRAM_TIMELINE} compact />
-              </TabsContent>
-            </Tabs>
-          </aside>
-        </div>
+        <>
+          <TabsContent value="cases" className="relative mt-0 flex-1 min-h-0">
+            <OverlayPanel
+              ref={panelRef}
+              id="cases"
+              title={t('nav.cases')}
+              closeLabel={t('shell.closePanel', { title: t('nav.cases') })}
+              open={casesOpen}
+              onClose={() => panels.close('cases')}
+            >
+              <CaseGrid cases={cases} selectedId={selected?.case_id} onSelect={setSelected} />
+            </OverlayPanel>
+          </TabsContent>
+          <TabsContent value="stats" className="mt-0 flex-1 min-h-0">
+            <div className={page}><StatsPanel /></div>
+          </TabsContent>
+          <TabsContent value="candidates" className="mt-0 flex-1 min-h-0">
+            <div className={page}><CandidateReview /></div>
+          </TabsContent>
+          <TabsContent value="activity" className="mt-0 flex-1 min-h-0 overflow-y-auto">
+            <div className={`${page} h-auto p-3`}>
+              <ProgramTimeline producerId="ovnis-pr" items={PROGRAM_TIMELINE} compact />
+            </div>
+          </TabsContent>
+        </>
       )}
       </div>
+      {isMobile && (
+        <div ref={navRef} hidden={chromeHidden} inert={covered || chromeHidden} className="ovnis-header shrink-0">
+          <MobileNav view={view} onChange={setView} status={healthLabel} />
+        </div>
+      )}
+      </Shell>
+
+      {chromeHidden && (
+        <button type="button" ref={showControlsRef} onClick={() => setMapOnly(false)} className="ovnis-chrome-button ovnis-show-controls">
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t('shell.showControls')}</span>
+        </button>
+      )}
 
       <CaseDetail case={selected} onClose={() => setSelected(null)} />
     </div>
