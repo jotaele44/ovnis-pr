@@ -31,7 +31,8 @@ vi.mock('maplibre-gl', () => {
 })
 vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url', () => ({ default: 'worker.js' }))
 
-import CaseMap, { NO_INSETS, caseCenter, insetOffset } from './CaseMap'
+import { FEDERATION_NO_INSETS as NO_INSETS, federationInsetOffset as insetOffset } from '@pr-federation/react'
+import CaseMap, { caseCenter } from './CaseMap'
 
 const EMPTY = { type: 'FeatureCollection', features: [] }
 const mapped = { case_id: 'PRUAP-0003', location: { lat: 18.01, lon: -66.61 } }

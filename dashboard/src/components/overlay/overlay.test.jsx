@@ -1,7 +1,13 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { OverlayPanel, OverlayToggle, overlayPanelId } from './OverlayPanel'
-import { useOverlayLayout } from './useOverlayLayout'
+// The overlay components come from the shared package. These checks stay here so
+// a new pin that changes what this dashboard relies on fails in this repository.
+import {
+  FederationOverlayPanel as OverlayPanel,
+  FederationOverlayToggle as OverlayToggle,
+  federationOverlayPanelId as overlayPanelId,
+  useFederationOverlayLayout as useOverlayLayout,
+} from '@pr-federation/react'
 
 function Harness() {
   const panels = useOverlayLayout('test:panels', ['cases'], { defaultOpen: ['cases'] })
