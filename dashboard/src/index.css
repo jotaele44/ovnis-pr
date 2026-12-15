@@ -335,24 +335,18 @@ html {
    a panel lets the pointer through to the map. */
 .ovnis-content[data-over-map="true"] { pointer-events: none; }
 
-.ovnis-overlay-panel {
-  position: absolute;
+/* The case list panel is the shared overlay panel (@pr-federation/react). Its
+   surface, border, header and hidden state come from the package; only where it
+   sits and how wide it is are decided here. */
+.ovnis-overlay-panel.fd-overlay-panel {
+  --fd-layout-overlay-panel: 440px;
   top: var(--fd-layout-overlay-gap);
   right: var(--fd-layout-overlay-gap);
   bottom: var(--fd-layout-overlay-gap);
-  display: flex;
-  flex-direction: column;
-  width: min(440px, calc(100% - 2 * var(--fd-layout-overlay-gap)));
-  overflow: hidden;
-  border: 1px solid hsl(var(--border));
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, hsl(var(--background)) 94%, transparent);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 18px 48px rgb(0 0 0 / 0.45);
   pointer-events: auto;
 }
-.ovnis-overlay-panel[hidden] { display: none; }
+/* The case list scrolls inside itself, so the panel body does not. */
+.ovnis-overlay-panel-body.fd-overlay-panel__body { overflow: hidden; }
 
 .ovnis-chrome-button {
   display: inline-flex;
@@ -368,14 +362,38 @@ html {
   background: color-mix(in srgb, hsl(var(--card)) 82%, transparent);
 }
 @media (width < 1280px) {
-  .ovnis-chrome-button[data-compact="true"] { justify-content: center; width: 2rem; padding: 0; }
-  .ovnis-chrome-button[data-compact="true"] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ovnis-chrome-button.fd-overlay-toggle[data-collapse="true"] { justify-content: center; width: 2rem; padding: 0; }
+  .ovnis-chrome-button.fd-overlay-toggle[data-collapse="true"] > .fd-overlay-toggle__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .ovnis-chrome-button:hover { background: hsl(var(--secondary)); }
 .ovnis-chrome-button[aria-pressed="true"] {
   border-color: hsl(var(--primary) / 0.45);
   color: hsl(var(--primary));
 }
+/* The case list toggle is the shared overlay toggle; in this header it wears the
+   same look as the buttons beside it. The package stylesheet loads after this
+   one, so these repeat the chrome-button values at a higher specificity. */
+.ovnis-chrome-button.fd-overlay-toggle {
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: hsl(var(--foreground));
+  background: color-mix(in srgb, hsl(var(--card)) 82%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.ovnis-chrome-button.fd-overlay-toggle:hover { background: hsl(var(--secondary)); }
+.ovnis-chrome-button.fd-overlay-toggle[aria-pressed="true"] {
+  border-color: hsl(var(--primary) / 0.45);
+  color: hsl(var(--primary));
+}
+.ovnis-chrome-button.fd-overlay-toggle > .fd-overlay-toggle__icon { width: 0.875rem; height: 0.875rem; }
 .ovnis-show-controls {
   position: fixed;
   top: calc(var(--fd-layout-overlay-gap) + var(--safe-top));

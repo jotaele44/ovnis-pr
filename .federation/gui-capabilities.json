@@ -175,9 +175,7 @@
           "dashboard/src/components/MobileNav.jsx",
           "dashboard/src/components/TopControls.jsx",
           "dashboard/src/components/GlassSidebar.jsx",
-          "dashboard/src/hooks/useGlassSidebar.js",
-          "dashboard/src/components/overlay/OverlayPanel.jsx",
-          "dashboard/src/components/overlay/useOverlayLayout.js"
+          "dashboard/src/hooks/useGlassSidebar.js"
         ],
         "discoverability": [
           "dashboard/src/pages/Dashboard.jsx"

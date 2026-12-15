@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { FEDERATION_NO_INSETS as NO_INSETS, federationInsetOffset as insetOffset } from '@pr-federation/react'
 import * as maplibregl from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useSpatialTools, SpatialToolsPanel } from './SpatialToolsPanel'
@@ -130,11 +131,6 @@ function caseInRange(properties, start, end) {
 // (thehub-pr ADR 0020). `insets` is how much of each edge that chrome covers, in
 // CSS pixels. It never resizes the map: it only keeps the map's own controls out
 // from under the chrome and shifts camera moves into the part left uncovered.
-export const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 })
-
-export function insetOffset(insets = NO_INSETS) {
-  return [(insets.left - insets.right) / 2, (insets.top - insets.bottom) / 2]
-}
 
 // [lon, lat] of a case that has coordinates; null for one that does not, so an
 // unmapped case never moves the camera.

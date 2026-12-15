@@ -62,8 +62,11 @@ The dashboard follows the federation's spatial-first profile (thehub-pr ADR 0020
   view never unmounts it, so the camera, the Heatmap / Terrain / Density
   switches, the date filter and the spatial tools survive.
 - **Chrome floats and never resizes the map.** The header, the glass sidebar,
-  the case list (`src/components/overlay/`) and the case record sit over the
-  map. Opening or closing any of them leaves the canvas at the window's size.
+  the case list and the case record sit over the map. The case list panel, its
+  toggle and the remembered open/closed state are the shared overlay components
+  of `@pr-federation/react` (`FederationOverlayPanel`, `FederationOverlayToggle`,
+  `useFederationOverlayLayout`); this repository decides only where the panel
+  sits (`.ovnis-overlay-panel` in `src/index.css`). Opening or closing any of them leaves the canvas at the window's size.
   The open sidebar still moves the header and panels aside, not the map.
 - **Insets, not resizing.** `Dashboard.jsx` measures how much of each edge the
   chrome covers and passes it to `CaseMap` as `insets`. The map uses it twice:

@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { Eye, List, Maximize2, PanelLeft } from 'lucide-react'
 import { useGeojson, useCases, useHealth } from '@/lib/hooks'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import CaseMap, { NO_INSETS } from '@/components/CaseMap'
+import CaseMap from '@/components/CaseMap'
 import CaseGrid from '@/components/CaseGrid'
 import CaseDetail from '@/components/CaseDetail'
 import StatsPanel from '@/components/StatsPanel'
@@ -12,8 +12,12 @@ import MobileNav from '@/components/MobileNav'
 import GlassSidebar from '@/components/GlassSidebar'
 import { useGlassSidebar } from '@/hooks/useGlassSidebar'
 import TopControls from '@/components/TopControls'
-import { OverlayPanel, OverlayToggle } from '@/components/overlay/OverlayPanel'
-import { useOverlayLayout } from '@/components/overlay/useOverlayLayout'
+import {
+  FEDERATION_NO_INSETS as NO_INSETS,
+  FederationOverlayPanel as OverlayPanel,
+  FederationOverlayToggle as OverlayToggle,
+  useFederationOverlayLayout as useOverlayLayout,
+} from '@pr-federation/react'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useLocale } from '@/lib/locale'
 import brandMark from "@/assets/icon-64.png?inline";
@@ -205,7 +209,7 @@ export default function Dashboard() {
           <span role={healthError ? 'alert' : undefined} className={isMobile ? 'sr-only' : 'truncate max-[1399px]:sr-only'}>{healthLabel}</span>
         </div>
         {mapVisible && !isMobile && (
-          <OverlayToggle id="cases" label={t('shell.caseList')} icon={List} open={casesOpen} onToggle={() => panels.toggle('cases')} className="shrink-0" />
+          <OverlayToggle id="cases" label={t('shell.caseList')} icon={List} open={casesOpen} onToggle={() => panels.toggle('cases')} className="ovnis-chrome-button shrink-0" data-collapse="true" />
         )}
         {mapVisible && (
           <button
@@ -248,7 +252,9 @@ export default function Dashboard() {
         <>
           <TabsContent value="cases" className="relative mt-0 flex-1 min-h-0">
             <OverlayPanel
-              ref={panelRef}
+              panelRef={panelRef}
+              className="ovnis-overlay-panel"
+              bodyClassName="ovnis-overlay-panel-body"
               id="cases"
               title={t('nav.cases')}
               closeLabel={t('shell.closePanel', { title: t('nav.cases') })}
