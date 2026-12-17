@@ -12,11 +12,11 @@ import { useLocale } from '@/lib/locale'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { ExternalLink } from 'lucide-react'
 import { PinInfoBody } from '@/components/pin-info'
+import { projectCasePinRecord } from '@/lib/projectCasePinRecord'
 import { usePinLabels } from '@/lib/pinLabels'
 
-// The map pin's full panel: the curated fields above, then every field of the
-// record with its type, its sources and its content previews.
-const RECORD_OPTIONS = { titleKey: 'case_id', subtitleKey: 'date_local' }
+// Keep generic field and Raw JSON rendering scoped to selected display fields.
+const RECORD_OPTIONS = { titleKey: 'case_id', subtitleKey: 'date_raw' }
 
 export default function CaseDetail({ case: c, onClose }) {
   const isMobile = useIsMobile()
@@ -116,7 +116,7 @@ export default function CaseDetail({ case: c, onClose }) {
                 </button>
               </div>
               <div id="case-all-fields-body" hidden={!showAllFields} className="mt-2">
-                {showAllFields && <PinInfoBody properties={c} options={RECORD_OPTIONS} labels={pinLabels} />}
+                {showAllFields && <PinInfoBody properties={projectCasePinRecord(c)} options={RECORD_OPTIONS} labels={pinLabels} />}
               </div>
             </section>
           </>

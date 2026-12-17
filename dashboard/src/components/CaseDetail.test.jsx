@@ -155,15 +155,13 @@ describe('CaseDetail — the rest of the record', () => {
 // phone it stays a modal bottom sheet.
 // Clicking a map pin opens this panel, so it carries the whole record: every
 // field with its data type, the source fields and the content previews.
-describe('CaseDetail — every field of the record', () => {
-  it('lists every field with its type and opens with the list shown', () => {
+describe('CaseDetail — selected fields of the record', () => {
+  it('lists selected fields with their types', () => {
     openCase({ source_url: 'https://www.faa.gov/foia/123' }, { allFields: true });
 
-    const all = screen.getByRole('region', { name: 'All record fields' });
-    const rows = within(within(all).getByRole('table')).getAllByRole('row');
-    expect(rows).toHaveLength(Object.keys(baseCase).length + 2); // + source_url, + header
-    expect(within(all).getByText('promoted_by')).toBeInTheDocument();
-    expect(within(all).getByRole('heading', { name: /Sources/ })).toBeInTheDocument();
+    const all = screen.getByRole('region', { name: 'Selected record fields' });
+    expect(within(all).getByText('case_id')).toBeInTheDocument();
+    expect(within(all).queryByText('promoted_by')).not.toBeInTheDocument();
     expect(within(all).getByRole('heading', { name: /Content previews/ })).toBeInTheDocument();
   });
 
@@ -171,7 +169,7 @@ describe('CaseDetail — every field of the record', () => {
     openCase({ source_url: 'javascript:alert(1)' }, { allFields: true });
 
     expect(anchors()).toHaveLength(0);
-    expect(within(screen.getByRole('region', { name: 'All record fields' })).getAllByText('javascript:alert(1)').length).toBeGreaterThan(0);
+    expect(within(screen.getByRole('region', { name: 'Selected record fields' })).queryByText('javascript:alert(1)')).not.toBeInTheDocument();
   });
 
   it('folds the list away and back', () => {

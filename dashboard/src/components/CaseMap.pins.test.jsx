@@ -45,7 +45,7 @@ const pin = (caseId, lng) => ({
 const fire = (event, layer, payload) => act(() => {
   state.handlers.filter((h) => h.event === event && h.layer === layer).forEach((h) => h.handler(payload))
 })
-const resolveRecord = (props) => ({ ...props, witness: `Witness of ${props.case_id}` })
+const resolveRecord = (props) => ({ ...props, witness: { class: `Witness of ${props.case_id}`, private_note: 'PRIVATE-NESTED' }, internal_case: 'PRIVATE-TOP' })
 
 beforeEach(() => {
   state.handlers = []
@@ -54,7 +54,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('CaseMap pin panel', () => {
-  it('previews a hovered pin at once, on the side with fewer pins, with the whole record', () => {
+  it('previews a hovered pin at once, on the side with fewer pins, with selected fields', () => {
     state.features = [pin('PRUAP-0001', 80), pin('PRUAP-0002', 90)]
     render(<CaseMap geojson={EMPTY} onSelect={() => {}} resolveRecord={resolveRecord} />)
 
@@ -63,7 +63,10 @@ describe('CaseMap pin panel', () => {
     const panel = screen.getByRole('complementary', { name: 'PRUAP-0001' })
     expect(panel).toHaveAttribute('data-side', 'left')
     expect(panel).toHaveAttribute('data-mode', 'preview')
-    expect(within(panel).getAllByText('Witness of PRUAP-0001').length).toBeGreaterThan(0)
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Raw JSON' }))
+    const raw = within(panel).getByRole('region', { name: 'Raw JSON' }).querySelector('pre').textContent
+    expect(raw).toContain('Witness of PRUAP-0001')
+    expect(raw).not.toMatch(/PRIVATE-NESTED|PRIVATE-TOP|private_note|internal_case/)
     expect(within(panel).getByText('1 / 2')).toBeInTheDocument()
   })
 
@@ -76,7 +79,7 @@ describe('CaseMap pin panel', () => {
     fireEvent.click(screen.getByLabelText('Next location'))
     fire('click', 'cases-dot', { point: { x: 800, y: 100 }, features: state.features })
 
-    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ case_id: 'PRUAP-0002', witness: 'Witness of PRUAP-0002' }))
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ case_id: 'PRUAP-0002', witness: expect.objectContaining({ class: 'Witness of PRUAP-0002' }) }))
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
 

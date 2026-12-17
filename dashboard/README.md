@@ -27,13 +27,13 @@ Open http://localhost:5173. (`VITE_API_BASE` overrides the API base; default
 
 ## What it shows
 - **Map** — the 364 mapped sightings from the release GeoJSON, colored by
-  evidence tier (T1→T4). Hovering a point previews its whole case record at
+  evidence tier (T1→T4). Hovering a point previews selected case fields at
   once, in a scrollable panel on the side of the map with fewer sightings:
-  content previews, sources, and every field with its data type. Where points
+  content previews, source categories, and selected fields with their data types. Where points
   overlap, ‹ › (or ← →) and a dropdown step between them; a section dropdown,
   a data-type filter and **Hide empty** / **Raw JSON** toggles move through the
   record. Clicking the point (or **Open full panel**) opens the case detail,
-  which ends with the same complete field list (**All record fields**).
+  which ends with the same display projection (**Selected record fields**).
 - **Cases** — all **470** master cases (the ~106 without coordinates are kept and
   flagged with a "no coordinates" icon). The search box matches case id, year /
   date, decade, description, place and agency; the period (decade) and tier

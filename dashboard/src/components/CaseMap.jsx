@@ -5,6 +5,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import { useSpatialTools, SpatialToolsPanel } from './SpatialToolsPanel'
 import { PinInfoPanel, bindPinHover, featuresAt, featuresToItems, pinPanelSide, usePinPanel } from './pin-info'
 import { usePinLabels } from '../lib/pinLabels'
+import { projectCasePinRecord } from '../lib/projectCasePinRecord'
 import { getMunicipiosCaseDensity } from '../lib/api'
 
 // MapLibre map of OVNIS sighting cases. Renders the release GeoJSON directly
@@ -148,7 +149,7 @@ const FOCUS_ZOOM = 11
 // map with fewer pins (clusters included). Clicking opens the case detail.
 const PIN_LAYERS = ['cases-dot']
 const SIDE_LAYERS = ['cases-dot', 'clusters']
-const PIN_RECORD_OPTIONS = { titleKey: 'case_id', subtitleKey: 'date_local' }
+const PIN_RECORD_OPTIONS = { titleKey: 'case_id', subtitleKey: 'date_raw' }
 
 function sameItems(a, b) {
   return a.length === b.length && a.every((item, i) => item.id === b[i].id)
@@ -595,7 +596,7 @@ export default function CaseMap({
 
       <PinInfoPanel
         mode={pinPanel.mode}
-        items={pinPanel.items}
+        items={pinPanel.items.map((item) => ({ ...item, properties: projectCasePinRecord(item.properties) }))}
         index={pinPanel.index}
         side={pinPanel.side}
         insets={insets}
