@@ -81,7 +81,11 @@ The dashboard follows the federation's spatial-first profile (thehub-pr ADR 0020
   in the free part. A case without coordinates does not move the camera.
 - **Pin panel.** `src/components/pin-info/` is the hover preview: the side is
   the half of the free part (inside `insets`) with fewer rendered sightings,
-  clusters weighted by their count, and ties go away from the pointer. It opens
+  clusters weighted by their count, and ties go away from the pointer. If the
+  panel there would cover the sighting under the pointer it takes the other
+  side, and on a narrow map a preview keeps to half the free part, so the
+  sighting can always still be clicked. On a phone it is a bottom sheet clear
+  of the chrome above and below it. It opens
   with no delay, stays while the pointer is on it or heading to it, and closes
   on `Esc`, on its close button or once the pointer rests elsewhere. It is not
   shown while a spatial tool holds the map or while the map is hidden. The
