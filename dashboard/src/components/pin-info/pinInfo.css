@@ -87,6 +87,8 @@
   overscroll-behavior: contain;
   padding: 10px 14px 14px;
 }
+/* The body is also embedded in detail drawers; it keeps its own type scale. */
+.pin-info__content { font: 12px/1.45 var(--fd-font-sans, system-ui, sans-serif); }
 .pin-info__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
 .pin-info__select {
   max-width: 100%;
