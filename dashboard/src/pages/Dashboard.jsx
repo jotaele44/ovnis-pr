@@ -66,10 +66,9 @@ export default function Dashboard() {
     : healthLoading || !health
       ? t('health.connecting')
       : t('health.summary', { master: health.master, mapped: health.mapped, unmapped: health.unmapped })
-  const selectByProps = (props) => {
-    const full = cases.find((c) => c.case_id === props.case_id)
-    setSelected(full ?? props)
-  }
+  // A map pin carries only part of its case; the panels show the whole record.
+  const resolveCase = (props) => cases.find((c) => c.case_id === props.case_id) ?? props
+  const selectByProps = (props) => setSelected(resolveCase(props))
 
   // One map for the whole visit. It is shown on the map views and only hidden,
   // never unmounted, elsewhere, so its camera, layers and filters survive. On a
@@ -162,7 +161,7 @@ export default function Dashboard() {
         data-visible={mapVisible ? 'true' : 'false'}
         inert={!mapVisible || covered}
       >
-        <CaseMap geojson={geojson} onSelect={selectByProps} insets={insets} focus={selected} active={mapVisible}>
+        <CaseMap geojson={geojson} onSelect={selectByProps} resolveRecord={resolveCase} insets={insets} focus={selected} active={mapVisible}>
           {mapLegend}
         </CaseMap>
       </div>

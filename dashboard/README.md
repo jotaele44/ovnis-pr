@@ -27,7 +27,13 @@ Open http://localhost:5173. (`VITE_API_BASE` overrides the API base; default
 
 ## What it shows
 - **Map** — the 364 mapped sightings from the release GeoJSON, colored by
-  evidence tier (T1→T4). Click a point to open the case detail.
+  evidence tier (T1→T4). Hovering a point previews selected case fields at
+  once, in a scrollable panel on the side of the map with fewer sightings:
+  content previews, source categories, and selected fields with their data types. Where points
+  overlap, ‹ › (or ← →) and a dropdown step between them; a section dropdown,
+  a data-type filter and **Hide empty** / **Raw JSON** toggles move through the
+  record. Clicking the point (or **Open full panel**) opens the case detail,
+  which ends with the same display projection (**Selected record fields**).
 - **Cases** — all **470** master cases (the ~106 without coordinates are kept and
   flagged with a "no coordinates" icon). The search box matches case id, year /
   date, decade, description, place and agency; the period (decade) and tier
@@ -73,14 +79,26 @@ The dashboard follows the federation's spatial-first profile (thehub-pr ADR 0020
   its legend, layer buttons and zoom control are laid out inside the free part,
   and selecting a case that has coordinates eases the camera so the case lands
   in the free part. A case without coordinates does not move the camera.
+- **Pin panel.** `src/components/pin-info/` is the hover preview: the side is
+  the half of the free part (inside `insets`) with fewer rendered sightings,
+  clusters weighted by their count, and ties go away from the pointer. If the
+  panel there would cover the sighting under the pointer it takes the other
+  side, and on a narrow map a preview keeps to half the free part, so the
+  sighting can always still be clicked. On a phone it is a bottom sheet clear
+  of the chrome above and below it. It opens
+  with no delay, stays while the pointer is on it or heading to it, and closes
+  on `Esc`, on its close button or once the pointer rests elsewhere. It is not
+  shown while a spatial tool holds the map or while the map is hidden. The
+  panel shows the full case from the Cases data, not only the GeoJSON
+  properties; links and images are drawn only for http(s) values.
 - **Only map data floats over the map.** Cases are drawn on the map, so the case
   list is a panel over it. Statistics, Candidates and Activity are not, so they
   are ordinary pages and the map is hidden (and inert) while one is open.
 - **Map only.** The header's map-only button, or `Alt+M`, hides every control;
   **Show controls**, `Esc` or `Alt+M` brings them back, and focus follows.
 - **Stacking** uses the federation layer variables (`--fd-layer-*` in
-  `src/index.css`): map 0, map controls 10, header 20, panels 30, sidebar and
-  case record 50.
+  `src/index.css`): map 0, map controls 10 (the pin panel one above them,
+  inside the map), header 20, panels 30, sidebar and case record 50.
 
 Touch targets on the mobile shell are at least 44px, the document never scrolls
 sideways, `viewport-fit=cover` plus `env(safe-area-inset-*)` keep content clear
@@ -95,7 +113,7 @@ case filters on one row. Toasts sit above the bottom nav on mobile.
 - **Language** — the 🇺🇸 / 🇵🇷 buttons switch English / Spanish (stored as
   `ovnis.locale`; defaults to the device language). Strings live in
   `src/lib/locale.js`; a test fails if a key exists in one language but not the
-  other. The shell, navigation, Cases list and case detail are translated; the
+  other. The shell, navigation, Cases list, case detail and pin panel are translated; the
   Statistics, Candidates and Activity panels are not yet.
 
 ## Native wrapper (Capacitor)

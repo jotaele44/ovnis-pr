@@ -3,6 +3,9 @@ import { FEDERATION_NO_INSETS as NO_INSETS, federationInsetOffset as insetOffset
 import * as maplibregl from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useSpatialTools, SpatialToolsPanel } from './SpatialToolsPanel'
+import { PinInfoPanel, bindPinHover, featuresAt, featuresToItems, pinPanelSide, usePinPanel } from './pin-info'
+import { usePinLabels } from '../lib/pinLabels'
+import { projectCasePinRecord } from '../lib/projectCasePinRecord'
 import { getMunicipiosCaseDensity } from '../lib/api'
 
 // MapLibre map of OVNIS sighting cases. Renders the release GeoJSON directly
@@ -142,7 +145,25 @@ export function caseCenter(record) {
 
 const FOCUS_ZOOM = 11
 
-export default function CaseMap({ geojson, onSelect, insets = NO_INSETS, focus = null, active = true, children = null }) {
+// Hovering a case pin previews it at once; the panel goes on the side of the
+// map with fewer pins (clusters included). Clicking opens the case detail.
+const PIN_LAYERS = ['cases-dot']
+const SIDE_LAYERS = ['cases-dot', 'clusters']
+const PIN_RECORD_OPTIONS = { titleKey: 'case_id', subtitleKey: 'date_raw' }
+
+function sameItems(a, b) {
+  return a.length === b.length && a.every((item, i) => item.id === b[i].id)
+}
+
+export default function CaseMap({
+  geojson,
+  onSelect,
+  insets = NO_INSETS,
+  focus = null,
+  active = true,
+  resolveRecord = null,
+  children = null,
+}) {
   const containerRef = useRef(null)
   const insetsRef = useRef(insets)
   insetsRef.current = insets
@@ -152,6 +173,13 @@ export default function CaseMap({ geojson, onSelect, insets = NO_INSETS, focus =
   const onSelectRef = useRef(onSelect)
   const densityGeoidsRef = useRef(new Set())
   onSelectRef.current = onSelect
+  const resolveRecordRef = useRef(resolveRecord)
+  resolveRecordRef.current = resolveRecord
+  const pinPanel = usePinPanel()
+  const pinPanelRef = useRef(pinPanel)
+  pinPanelRef.current = pinPanel
+  const pinLabels = usePinLabels()
+  const closePinPanel = pinPanel.close
   const [showHeatmap, setShowHeatmap] = useState(false)
   const [dateStart, setDateStart] = useState('')
   const [dateEnd, setDateEnd] = useState('')
@@ -260,8 +288,34 @@ export default function CaseMap({ geojson, onSelect, insets = NO_INSETS, focus =
       setMapReady(true)
       map.on('mouseenter', 'cases-dot', () => (map.getCanvas().style.cursor = 'pointer'))
       map.on('mouseleave', 'cases-dot', () => (map.getCanvas().style.cursor = ''))
+      // The panel shows the whole case record when the page can resolve it,
+      // not only the properties the GeoJSON carries.
+      const pinItems = (features) => featuresToItems(features).map((item) => ({
+        ...item,
+        properties: resolveRecordRef.current?.(item.properties) ?? item.properties,
+      }))
+      bindPinHover(map, {
+        layers: PIN_LAYERS,
+        isLocked: () => spatialToolActiveRef.current,
+        onHover: ({ features, point }) => {
+          const items = pinItems(features)
+          if (!items.length) return
+          pinPanelRef.current.preview({
+            items,
+            side: pinPanelSide(map, SIDE_LAYERS, { insets: insetsRef.current, pointerX: point.x }),
+          })
+        },
+        onLeave: () => pinPanelRef.current.release(),
+        onMove: (event) => pinPanelRef.current.track(event.point.x),
+      })
       map.on('click', 'cases-dot', (e) => {
-        if (!spatialToolActiveRef.current) onSelectRef.current?.(e.features[0].properties)
+        if (spatialToolActiveRef.current) return
+        // Where pins overlap, open the one the preview has been stepped to.
+        const panel = pinPanelRef.current
+        const items = pinItems(featuresAt(map, e.point, PIN_LAYERS))
+        const chosen = panel.mode && sameItems(panel.items, items) ? panel.items[panel.index] : null
+        panel.close()
+        onSelectRef.current?.(chosen?.properties ?? e.features[0].properties)
       })
       map.on('mouseenter', 'clusters', () => (map.getCanvas().style.cursor = 'pointer'))
       map.on('mouseleave', 'clusters', () => (map.getCanvas().style.cursor = ''))
@@ -393,6 +447,11 @@ export default function CaseMap({ geojson, onSelect, insets = NO_INSETS, focus =
   useEffect(() => {
     if (active && mapReady) mapRef.current?.resize()
   }, [active, mapReady])
+
+  // A hidden map shows no panel.
+  useEffect(() => {
+    if (!active) closePinPanel()
+  }, [active, closePinPanel])
 
   const spatialToolTargets = useMemo(
     () => ({ Cases: () => filteredGeojson.features }),
@@ -534,6 +593,26 @@ export default function CaseMap({ geojson, onSelect, insets = NO_INSETS, focus =
       {showTools && <div className="pointer-events-auto"><SpatialToolsPanel {...spatialTools} /></div>}
       {children}
       </div>
+
+      <PinInfoPanel
+        mode={pinPanel.mode}
+        items={pinPanel.items.map((item) => ({ ...item, properties: projectCasePinRecord(item.properties) }))}
+        index={pinPanel.index}
+        side={pinPanel.side}
+        insets={insets}
+        label={pinLabels.label}
+        labels={pinLabels}
+        recordOptions={PIN_RECORD_OPTIONS}
+        onIndexChange={pinPanel.setIndex}
+        onClose={pinPanel.close}
+        onExpand={() => {
+          const item = pinPanel.items[pinPanel.index]
+          pinPanel.close()
+          if (item) onSelectRef.current?.(item.properties)
+        }}
+        onPointerEnter={pinPanel.hold}
+        onPointerLeave={pinPanel.release}
+      />
     </div>
   )
 }
