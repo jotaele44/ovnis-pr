@@ -251,6 +251,88 @@ def test_real_master_never_touched_by_tests(tmp_path):
     assert REAL_MASTER.read_bytes() == before, "the real master ledger must never be modified"
 
 
+def _assert_refused_unchanged(tmp_path, overrides, expect_in_message):
+    """Promote GOOD_CANDIDATE with ``overrides``; it must be refused and write nothing."""
+    cand_path, master_path = _fixtures(tmp_path, [dict(GOOD_CANDIDATE, **overrides)])
+    master_before = master_path.read_bytes()
+    cand_before = cand_path.read_bytes()
+
+    raised = False
+    try:
+        pc.promote(
+            "CAND-TEST-0001",
+            candidates_path=cand_path,
+            master_path=master_path,
+            reviewed=True,
+            now="2026-07-12",
+        )
+    except pc.PromotionError as exc:
+        raised = True
+        assert expect_in_message in str(exc), str(exc)
+    assert raised, f"promotion must be refused for {overrides}"
+    assert master_path.read_bytes() == master_before
+    assert cand_path.read_bytes() == cand_before
+
+
+def test_refused_when_review_action_is_reject(tmp_path):
+    # --i-have-reviewed must not turn a recorded rejection into a promotion.
+    _assert_refused_unchanged(tmp_path, {"review_action": "reject"}, "review_action 'reject'")
+
+
+def test_refused_when_review_action_is_monitor(tmp_path):
+    _assert_refused_unchanged(tmp_path, {"review_action": "monitor"}, "review_action 'monitor'")
+
+
+def test_refused_when_dedupe_not_checked(tmp_path):
+    _assert_refused_unchanged(tmp_path, {"dedupe_status": "not_checked"}, "dedupe_status 'not_checked'")
+
+
+def test_refused_when_dedupe_missing(tmp_path):
+    _assert_refused_unchanged(tmp_path, {"dedupe_status": None}, "dedupe_status None")
+
+
+def test_refused_when_dedupe_is_duplicate(tmp_path):
+    _assert_refused_unchanged(tmp_path, {"dedupe_status": "duplicate"}, "dedupe_status 'duplicate'")
+
+
+def test_refused_when_dedupe_is_rejected(tmp_path):
+    _assert_refused_unchanged(tmp_path, {"dedupe_status": "rejected"}, "dedupe_status 'rejected'")
+
+
+def test_pending_row_is_promoted_and_keeps_its_dedupe_status(tmp_path):
+    candidate = dict(GOOD_CANDIDATE, review_action="pending", dedupe_status="possible_duplicate")
+    cand_path, master_path = _fixtures(tmp_path, [candidate])
+
+    pc.promote(
+        "CAND-TEST-0001",
+        candidates_path=cand_path,
+        master_path=master_path,
+        reviewed=True,
+        now="2026-07-12",
+    )
+
+    promoted = _read_jsonl(master_path)[-1]
+    assert promoted["review_action"] == "promote"
+    assert promoted["dedupe_status"] == "possible_duplicate", "dedupe_status is carried over, not rewritten"
+
+
+def test_merge_decision_is_kept(tmp_path):
+    candidate = dict(GOOD_CANDIDATE, review_action="merge", dedupe_status="update_existing")
+    cand_path, master_path = _fixtures(tmp_path, [candidate])
+
+    pc.promote(
+        "CAND-TEST-0001",
+        candidates_path=cand_path,
+        master_path=master_path,
+        reviewed=True,
+        now="2026-07-12",
+    )
+
+    promoted = _read_jsonl(master_path)[-1]
+    assert promoted["review_action"] == "merge"
+    assert promoted["dedupe_status"] == "update_existing"
+
+
 # ---------------------------------------------------------------------------
 # Bare-interpreter fallback: run every test_* function without pytest.
 # ---------------------------------------------------------------------------

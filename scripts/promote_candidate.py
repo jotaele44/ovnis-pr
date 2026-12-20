@@ -17,6 +17,12 @@ Safety doctrine:
     never rewrites existing master rows. A fresh, unused master record_id and
     case_id are minted so promotion cannot collide with an existing case.
   * Placeholder rows (source_family == "placeholder") are refused outright.
+  * A row's own review fields are honoured, never overwritten: review_action
+    "reject" or "monitor" is refused, and so is any dedupe_status other than
+    "new", "possible_duplicate" or "update_existing" (so "not_checked",
+    "duplicate", "rejected" and a missing value are all refused). Only an
+    undecided review_action ("pending" or unset) becomes "promote", on the
+    strength of --i-have-reviewed.
 
 The promoted candidate is removed from the candidate ledger (the candidate ledger
 is not append-only) so it cannot be promoted twice. Candidate lineage is preserved
@@ -43,6 +49,37 @@ class PromotionError(Exception):
     """Raised when a promotion is refused. Nothing is written when this is raised."""
 
 
+# Review decisions that mean "do not promote". Promotion never overrides them.
+BLOCKING_REVIEW_ACTIONS = frozenset({"reject", "monitor"})
+# Not a decision yet; --i-have-reviewed supplies one.
+UNDECIDED_REVIEW_ACTIONS = frozenset({None, "", "pending"})
+# Dedupe states under which a row may become a master case.
+PROMOTABLE_DEDUPE_STATUSES = frozenset({"new", "possible_duplicate", "update_existing"})
+
+
+def check_review_gates(candidate: dict[str, Any], record_id: str) -> None:
+    """Refuse a candidate whose own review/dedupe fields say it must not be promoted.
+
+    docs/CASE_PROMOTION_STANDARD.md requires a dedupe check before promotion and a
+    review action of ``promote`` or ``merge``. The intake pipeline writes
+    ``reject``, ``monitor``, ``duplicate``, ``rejected`` and ``not_checked`` onto
+    rows that have not met that bar; those values are honoured, not overwritten.
+    """
+    action = candidate.get("review_action")
+    if action in BLOCKING_REVIEW_ACTIONS:
+        raise PromotionError(
+            f"refused: {record_id!r} has review_action {action!r}; change the review "
+            "decision on the candidate row before promoting it"
+        )
+    dedupe = candidate.get("dedupe_status")
+    if dedupe not in PROMOTABLE_DEDUPE_STATUSES:
+        raise PromotionError(
+            f"refused: {record_id!r} has dedupe_status {dedupe!r}; a candidate must be "
+            "dedupe-checked and not a duplicate (one of "
+            f"{sorted(PROMOTABLE_DEDUPE_STATUSES)}) before promotion"
+        )
+
+
 def _next_sequence_id(masters: list[dict[str, Any]], key: str, prefix: str) -> str:
     """Return the next unused ``prefix``NNNN id for ``key`` across ``masters``."""
     max_n = 0
@@ -64,10 +101,12 @@ def build_master_row(
 ) -> dict[str, Any]:
     """Transform a reviewed candidate row into a master-ledger record.
 
-    Mints fresh master record_id / case_id, stamps promotion provenance, and
-    normalizes the review/dedupe fields so the row satisfies the master gates in
-    ``core_validate`` (case_id present, review_action in {promote, merge},
-    dedupe_status != not_checked).
+    Mints fresh master record_id / case_id and stamps promotion provenance. An
+    undecided review_action becomes ``promote``; dedupe_status is carried over
+    unchanged. ``promote()`` runs ``check_review_gates`` first, so a row that
+    reaches this function through it already satisfies the master gates in
+    ``core_validate`` (review_action in {promote, merge}, dedupe_status !=
+    not_checked).
     """
     source_candidate_id = candidate.get("candidate_id") or candidate.get("record_id")
 
@@ -83,11 +122,12 @@ def build_master_row(
 
     # A promoted case stands on its own; it is not a dedupe match of another case.
     promoted["matched_case_id"] = None
-    # Master rows must carry a decisive review action and a checked dedupe state.
-    if promoted.get("review_action") not in {"promote", "merge"}:
+    # The --i-have-reviewed acknowledgement is what turns an undecided row
+    # ("pending" or unset) into a promotion. A recorded decision is never
+    # rewritten here: promote() refuses "reject"/"monitor" rows and rows whose
+    # dedupe state does not allow a new case before this function is reached.
+    if promoted.get("review_action") in UNDECIDED_REVIEW_ACTIONS:
         promoted["review_action"] = "promote"
-    if promoted.get("dedupe_status") in (None, "", "not_checked"):
-        promoted["dedupe_status"] = "new"
 
     promoted["updated_at"] = now
 
@@ -138,8 +178,9 @@ def promote(
     """Promote one reviewed candidate into master. Raises PromotionError on refusal.
 
     Nothing is written unless every gate passes: the reviewed flag is set, the
-    record exists, it is not a placeholder, and the transformed master row passes
-    ``core_validate``.
+    record exists, it is not a placeholder, its own review_action and
+    dedupe_status allow promotion (``check_review_gates``), and the transformed
+    master row passes ``core_validate``.
     """
     if not reviewed:
         raise PromotionError(
@@ -158,6 +199,8 @@ def promote(
         raise PromotionError(
             f"refused: {record_id!r} is a placeholder row and must not be promoted"
         )
+
+    check_review_gates(candidate, record_id)
 
     masters = iter_jsonl(master_path) if master_path.exists() else []
     master_row = build_master_row(candidate, masters, now=now, case_id=case_id)

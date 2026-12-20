@@ -42,8 +42,8 @@ A row must satisfy at least one of the following:
 | `description` | Required factual summary. |
 | `source_url` | Required unless source is offline-only; then use `source_citation`. |
 | `evidence_tier` | Required: `T1`, `T2`, `T3`, or `T4`. |
-| `dedupe_status` | Required before promotion. |
-| `review_action` | Required: `promote`, `merge`, `reject`, or `monitor`. |
+| `dedupe_status` | Required before promotion: `new`, `possible_duplicate`, or `update_existing`. `not_checked`, `duplicate`, and `rejected` block promotion. |
+| `review_action` | Required: `promote`, `merge`, `reject`, `monitor`, or `pending` (intake default, no decision yet). `reject` and `monitor` block promotion. |
 
 ## Description standard
 
@@ -77,6 +77,21 @@ Every candidate must be compared against the master ledger using:
 | Description similarity | Medium |
 | Time of day | Medium |
 | Object behavior | Medium |
+
+## What the promotion script enforces
+
+`scripts/promote_candidate.py` moves one candidate into the master ledger. It reads the
+row's own review fields and never overwrites a recorded decision:
+
+- `review_action` of `reject` or `monitor`: refused. Change the decision on the candidate
+  row first.
+- `dedupe_status` other than `new`, `possible_duplicate`, or `update_existing` (including a
+  missing value): refused. Run the dedupe check first.
+- `review_action` of `pending` or unset: promoted, and recorded as `promote`, only when the
+  operator passes `--i-have-reviewed`. That flag is the review decision for such a row.
+- `dedupe_status` is copied to the master row unchanged.
+
+A refusal writes nothing to either ledger.
 
 ## Promotion output
 
