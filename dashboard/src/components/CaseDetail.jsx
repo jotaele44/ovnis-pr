@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
 } from '@/components/ui/sheet'
@@ -11,12 +11,20 @@ import { cn } from '@/lib/utils'
 import { useLocale } from '@/lib/locale'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { ExternalLink } from 'lucide-react'
+import { PinInfoBody } from '@/components/pin-info'
+import { projectCasePinRecord } from '@/lib/projectCasePinRecord'
+import { usePinLabels } from '@/lib/pinLabels'
+
+// Keep generic field and Raw JSON rendering scoped to selected display fields.
+const RECORD_OPTIONS = { titleKey: 'case_id', subtitleKey: 'date_raw' }
 
 export default function CaseDetail({ case: c, onClose }) {
   const isMobile = useIsMobile()
   const { t } = useLocale()
   const agency = c ? sourceFamilyMeta(c.source_family) : null
   const link = c ? sourceUrl(c) : null
+  const pinLabels = usePinLabels()
+  const [showAllFields, setShowAllFields] = useState(true)
   return (
     <Sheet open={!!c} onOpenChange={(o) => !o && onClose?.()} modal={isMobile}>
       {/* Desktop: a non-modal inspector on the right, below the header. Nothing
@@ -92,6 +100,25 @@ export default function CaseDetail({ case: c, onClose }) {
                 <span className="text-xs text-slate-400">{c.reviewer_action} · {t('detail.from')} {c.promoted_from} · {c.promoted_at?.slice?.(0, 10)} · {c.promoted_by}</span>
               </Field>
             </div>
+            <section aria-labelledby="case-all-fields" className="mt-4 border-t border-slate-800 pt-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 id="case-all-fields" className="text-[11px] uppercase tracking-wide text-slate-400">
+                  {t('detail.allFields')}
+                </h3>
+                <button
+                  type="button"
+                  aria-expanded={showAllFields}
+                  aria-controls="case-all-fields-body"
+                  onClick={() => setShowAllFields((open) => !open)}
+                  className="text-[11px] text-sky-300 underline decoration-sky-500/50 underline-offset-2 hover:text-sky-200"
+                >
+                  {showAllFields ? t('detail.hideAllFields') : t('detail.showAllFields')}
+                </button>
+              </div>
+              <div id="case-all-fields-body" hidden={!showAllFields} className="mt-2">
+                {showAllFields && <PinInfoBody properties={projectCasePinRecord(c)} options={RECORD_OPTIONS} labels={pinLabels} />}
+              </div>
+            </section>
           </>
         )}
       </SheetContent>
