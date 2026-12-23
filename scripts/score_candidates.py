@@ -13,7 +13,54 @@ from pathlib import Path
 from typing import Any
 
 EVIDENCE_BASE = {"T1": 0.95, "T2": 0.80, "T3": 0.60, "T4": 0.35}
+# Generic family names from before the source registry existed. Kept as a
+# fallback so a row that still uses one scores as it always did.
 SOURCE_DEFAULT = {"official": 0.95, "technical": 0.90, "news": 0.65, "ufo_archive": 0.60, "social": 0.25, "placeholder": 0.10}
+# Used when a source family is in neither the registry nor SOURCE_DEFAULT.
+UNKNOWN_SOURCE = 0.50
+
+SOURCE_REGISTRY = Path(__file__).resolve().parents[1] / "data" / "reference" / "source_registry.csv"
+_registry_cache: dict[Path, dict[str, float]] = {}
+
+
+def registry_reliability(path: Path = SOURCE_REGISTRY) -> dict[str, float]:
+    """Map each registry ``source_family`` (lower-cased) to a reliability score.
+
+    The registry gives every family a ``reliability_default`` tier (T1-T4); the
+    score is that tier's EVIDENCE_BASE weight. A family listed with more than
+    one tier takes the weakest of them. A missing registry yields an empty map.
+    """
+    if path not in _registry_cache:
+        out: dict[str, float] = {}
+        if path.exists():
+            with path.open(encoding="utf-8", newline="") as f:
+                for row in csv.DictReader(f):
+                    family = str(row.get("source_family") or "").strip().lower()
+                    weight = EVIDENCE_BASE.get(str(row.get("reliability_default") or "").strip())
+                    if family and weight is not None:
+                        out[family] = min(weight, out.get(family, weight))
+        _registry_cache[path] = out
+    return _registry_cache[path]
+
+
+def source_reliability(source_family: Any, registry: dict[str, float] | None = None) -> float:
+    """Reliability score for a row's ``source_family``.
+
+    A legacy SOURCE_DEFAULT name keeps its score (so "placeholder" stays at
+    0.10 although the registry also lists it); any other family is looked up in
+    the source registry. Several families joined with ";" (for example
+    "USAF; U.S. Navy") score as the strongest family among them that is known.
+    Anything unknown scores UNKNOWN_SOURCE.
+    """
+    known = registry_reliability() if registry is None else registry
+    scores = []
+    for part in str(source_family or "").lower().split(";"):
+        name = part.strip()
+        if name in SOURCE_DEFAULT:
+            scores.append(SOURCE_DEFAULT[name])
+        elif name in known:
+            scores.append(known[name])
+    return max(scores) if scores else UNKNOWN_SOURCE
 
 
 def iter_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -27,8 +74,7 @@ def iter_jsonl(path: Path) -> list[dict[str, Any]]:
 def score_row(row: dict[str, Any]) -> dict[str, Any]:
     evidence_tier = row.get("evidence_tier")
     evidence = EVIDENCE_BASE.get(evidence_tier, 0.0) if isinstance(evidence_tier, str) else 0.0
-    source_family = str(row.get("source_family") or "").lower()
-    source = SOURCE_DEFAULT.get(source_family, 0.50)
+    source = source_reliability(row.get("source_family"))
     location = row.get("location_confidence")
     chronology = row.get("chronology_confidence")
     dedupe = row.get("dedupe_confidence")
