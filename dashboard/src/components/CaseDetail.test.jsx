@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 const shell = vi.hoisted(() => ({ mobile: false }));
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => shell.mobile }));
@@ -28,7 +28,13 @@ const baseCase = {
   promoted_by: 'reviewer',
 };
 
-const openCase = (over = {}) => render(<CaseDetail case={{ ...baseCase, ...over }} />);
+// Most tests are about the curated fields at the top. The full field list below
+// them repeats every value, so those tests fold it away first.
+const openCase = (over = {}, { allFields = false } = {}) => {
+  const view = render(<CaseDetail case={{ ...baseCase, ...over }} />);
+  if (!allFields) fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+  return view;
+};
 const anchors = () => document.querySelectorAll('a[href]');
 
 describe('CaseDetail — the source link is gated', () => {
@@ -147,6 +153,35 @@ describe('CaseDetail — the rest of the record', () => {
 // The map fills the window behind the record (thehub-pr ADR 0020). On desktop the
 // record is an inspector beside it, so nothing may dim or lock the page; on a
 // phone it stays a modal bottom sheet.
+// Clicking a map pin opens this panel, so it carries the whole record: every
+// field with its data type, the source fields and the content previews.
+describe('CaseDetail — selected fields of the record', () => {
+  it('lists selected fields with their types', () => {
+    openCase({ source_url: 'https://www.faa.gov/foia/123' }, { allFields: true });
+
+    const all = screen.getByRole('region', { name: 'Selected record fields' });
+    expect(within(all).getByText('case_id')).toBeInTheDocument();
+    expect(within(all).queryByText('promoted_by')).not.toBeInTheDocument();
+    expect(within(all).getByRole('heading', { name: /Content previews/ })).toBeInTheDocument();
+  });
+
+  it('never turns a rejected source into a link there either', () => {
+    openCase({ source_url: 'javascript:alert(1)' }, { allFields: true });
+
+    expect(anchors()).toHaveLength(0);
+    expect(within(screen.getByRole('region', { name: 'Selected record fields' })).queryByText('javascript:alert(1)')).not.toBeInTheDocument();
+  });
+
+  it('folds the list away and back', () => {
+    openCase({}, { allFields: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
+  });
+});
+
 describe('CaseDetail — inspector on desktop, sheet on a phone', () => {
   const dimmer = () => document.querySelector('[data-state="open"].bg-black\\/80');
 

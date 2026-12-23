@@ -175,7 +175,12 @@
           "dashboard/src/components/MobileNav.jsx",
           "dashboard/src/components/TopControls.jsx",
           "dashboard/src/components/GlassSidebar.jsx",
-          "dashboard/src/hooks/useGlassSidebar.js"
+          "dashboard/src/hooks/useGlassSidebar.js",
+          "dashboard/src/components/pin-info/PinInfoPanel.jsx",
+          "dashboard/src/components/pin-info/usePinPanel.js",
+          "dashboard/src/components/pin-info/mapPinHover.js",
+          "dashboard/src/components/pin-info/pinInfoModel.js",
+          "dashboard/src/lib/pinLabels.js"
         ],
         "discoverability": [
           "dashboard/src/pages/Dashboard.jsx"
@@ -203,7 +208,9 @@
           "dashboard/src/components/GlassSidebar.test.jsx",
           "dashboard/src/components/CaseMap.focus.test.jsx",
           "dashboard/src/components/CaseDetail.test.jsx",
-          "dashboard/src/components/overlay/overlay.test.jsx"
+          "dashboard/src/components/overlay/overlay.test.jsx",
+          "dashboard/src/components/pin-info/pinInfo.test.jsx",
+          "dashboard/src/components/CaseMap.pins.test.jsx"
         ],
         "e2e": [
           "dashboard/tests/gui-parity.spec.mjs",
@@ -243,7 +250,16 @@
         "python_symbol:server/backend/main.py:search",
         "python_symbol:server/backend/main.py:stats",
         "python_symbol:server/backend/main.py:stats_payload",
-        "python_symbol:server/backend/main.py:write_safe_int"
+        "python_symbol:server/backend/main.py:write_safe_int",
+        "gui_control:dashboard/src/components/pin-info/PinInfoPanel.jsx:button#53feac6d3e20",
+        "gui_control:dashboard/src/components/pin-info/PinInfoPanel.jsx:button#563ca1d63299",
+        "gui_control:dashboard/src/components/pin-info/PinInfoPanel.jsx:button#605524da20bc",
+        "gui_control:dashboard/src/components/pin-info/PinInfoPanel.jsx:button#8539a3bfe05b",
+        "gui_control:dashboard/src/components/pin-info/PinInfoPanel.jsx:input#5943df7581b7",
+        "gui_control:dashboard/src/components/pin-info/PinInfoPanel.jsx:input#7fcaca2daa9e",
+        "gui_control:dashboard/src/components/pin-info/PinInfoPanel.jsx:select#3efad7bcc9da",
+        "gui_control:dashboard/src/components/pin-info/PinInfoPanel.jsx:select#834bcc901363",
+        "gui_control:dashboard/src/components/pin-info/PinInfoPanel.jsx:select#ef666f51701d"
       ]
     },
     {
