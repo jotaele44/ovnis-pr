@@ -336,7 +336,17 @@ function CaseTable({ items, selectedId, onSelect, t }) {
                       {t('cases.noUrl')}
                     </span>
                   )}
-                  {c.case_id}
+                  <button
+                    type="button"
+                    aria-pressed={selectedId === c.case_id}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onSelect?.(c)
+                    }}
+                    className="rounded-sm text-slate-200 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+                  >
+                    {c.case_id}
+                  </button>
                 </span>
               </TableCell>
               <TableCell className="text-xs text-slate-400 whitespace-nowrap">{c.date_raw}</TableCell>
