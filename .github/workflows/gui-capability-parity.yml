@@ -86,6 +86,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:gui-parity
+      - name: Verify seeded receipt generator rejects incomplete evidence
+        run: python3 -m unittest discover -s tests/fixtures -p test_build_runtime_receipt.py
       - name: Replay isolated seeded backend parity
         run: npm run test:seeded-parity
       - name: Upload browser evidence
