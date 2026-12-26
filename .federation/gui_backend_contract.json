@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/ovnis-pr",
-  "source_commit": "8d86928a58f7ddd08e215e373ed73cbbede4fa94",
+  "source_commit": "85577dd1d4e563ae57086eee22d3ece1a99567ac",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -250,6 +250,37 @@
         "dashboard/src/pages/Dashboard.jsx:181",
         "dashboard/src/components/GlassSidebar.test.jsx"
       ]
+    },
+    {
+      "pattern": "^dashboard/src/components/ui/carousel\\.jsx:155:Previous\\ slide$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Generic inactive carousel primitive selects the previous existing local slide through Embla; disabled at the first slide. Synthetic component fixture replays pointer and keyboard in Chromium, not an active case-route or device claim.",
+      "evidence": [
+        "dashboard/src/components/ui/carousel.jsx:155",
+        "dashboard/tests/gui-parity.spec.mjs",
+        "dashboard/tests/fixtures/shared-controls.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/ui/carousel\\.jsx:176:Next\\ slide$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Generic inactive carousel primitive selects the next existing local slide through Embla; disabled at the final slide. Synthetic component fixture replays pointer and keyboard in Chromium, not an active case-route or device claim.",
+      "evidence": [
+        "dashboard/src/components/ui/carousel.jsx:176",
+        "dashboard/tests/gui-parity.spec.mjs",
+        "dashboard/tests/fixtures/shared-controls.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/ui/toast\\.jsx:64:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Scanner sees the reusable button before props are spread; Toaster supplies localized accessible name and actual local dismissal callback. Closed notifications are omitted, no backend writes. Unit and Chromium fixture tests verify the real components.",
+      "evidence": [
+        "dashboard/src/components/ui/toast.jsx:64",
+        "dashboard/src/components/ui/toaster.jsx",
+        "dashboard/src/components/ui/toaster.test.jsx",
+        "dashboard/tests/gui-parity.spec.mjs"
+      ]
     }
   ],
   "state_claims": [
@@ -295,8 +326,7 @@
     "material_residue": [
       "Prove case/observation evidence states cannot be visually promoted beyond backend truth.",
       "Source reference and hash representation not yet qualified; never promote missing or restricted evidence.",
-      "Actual seeded-backend runtime data, identity, geometry and device coverage not yet qualified.",
-      "Unverified shared carousel and toast close controls remain open."
+      "Actual seeded-backend runtime data, identity, geometry and device coverage not yet qualified."
     ]
   }
 }
