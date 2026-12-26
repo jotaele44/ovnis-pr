@@ -145,3 +145,7 @@ Reads `data/master/master_cases.jsonl`, `data/candidates/candidate_cases.jsonl`,
 and the latest `releases/*/ovnis_cases_master.geojson` (stdlib json/csv — no DB,
 the Git files are the authority). Lists/stats include unmapped cases; `/geojson`
 serves only the 364 mapped features. CORS allows `:5173`.
+
+### Isolated seeded GUI qualification
+
+Run `npm run test:seeded-parity` after installing the backend requirements and Playwright Chromium. The dedicated configuration starts the real read-only FastAPI application with temporary synthetic ledgers and Vite, with external routes blocked. It checks the case list and keyboard/touch selection, an actual map pin round-trip, case detail provenance availability, statistics, candidate placeholder exclusion, and unknown-page recovery at desktop/mobile widths. Results are written to `test-results/seeded-parity/results.json`. It does not certify live corpus completeness, source byte verification, unrestricted source metadata display, or native devices.

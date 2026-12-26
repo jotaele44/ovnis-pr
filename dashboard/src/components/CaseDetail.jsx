@@ -99,6 +99,7 @@ export default function CaseDetail({ case: c, onClose }) {
               <Field label={t('detail.provenance')}>
                 <span className="text-xs text-slate-400">{c.reviewer_action} · {t('detail.from')} {c.promoted_from} · {c.promoted_at?.slice?.(0, 10)} · {c.promoted_by}</span>
               </Field>
+              <SourceMetadataStatus record={c} t={t} />
             </div>
             <section aria-labelledby="case-all-fields" className="mt-4 border-t border-slate-800 pt-3">
               <div className="flex items-center justify-between gap-2">
@@ -132,5 +133,27 @@ function Field({ label, children }) {
       <div className="text-[11px] uppercase tracking-wide text-slate-400">{label}</div>
       <div className="text-slate-200">{children}</div>
     </div>
+  )
+}
+
+// Raw locators and digests may identify unadjudicated evidence. The existing
+// case ledger is the authority; report presence and digest syntax only. Never
+// infer a source_ref from a source URL or hash a case row as source evidence.
+function SourceMetadataStatus({ record, t }) {
+  const missing = (value) => value == null || value === ''
+  const ref = record.source_ref
+  const digest = record.source_hash
+  const refState = missing(ref) ? 'missing' :
+    typeof ref === 'string' && ref.trim().length >= 3 && !/[\x00-\x1f\x7f]/.test(ref) ? 'recorded' : 'malformed'
+  const digestState = missing(digest) ? 'missing' :
+    typeof digest === 'string' && /^[0-9a-fA-F]{64}$/.test(digest) ? 'digest' : 'malformed'
+  return (
+    <section aria-label={t('detail.sourceMetadata')} className="space-y-1 border-t border-slate-900 pt-2">
+      <h3 className="text-[11px] uppercase tracking-wide text-slate-400">{t('detail.sourceMetadata')}</h3>
+      <dl className="text-xs text-slate-300 space-y-2">
+        <div><dt className="text-slate-400">{t('detail.sourceReference')}</dt><dd>{t('detail.sourceState.' + refState)}</dd></div>
+        <div><dt className="text-slate-400">{t('detail.sourceHash')}</dt><dd>{t('detail.sourceState.' + digestState)}</dd></div>
+      </dl>
+    </section>
   )
 }
