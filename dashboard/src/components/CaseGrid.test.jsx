@@ -116,6 +116,25 @@ describe('CaseGrid — desktop table', () => {
     expect(screen.getByTestId('case-count')).toHaveTextContent(String(CASES.length))
   })
 
+  it('opens the canonical record with keyboard Enter and Space exactly once', async () => {
+    const user = userEvent.setup()
+    const seen = []
+    const { rerender } = render(<CaseGrid cases={CASES} onSelect={(c) => seen.push(c)} />)
+    const first = screen.getByRole('button', { name: 'PR-0001' })
+    await user.click(screen.getByRole('searchbox'))
+    for (let i = 0; i < 5 && document.activeElement !== first; i += 1) await user.tab()
+    expect(first).toHaveFocus()
+    expect(first).toHaveAttribute('aria-pressed', 'false')
+    await user.keyboard('{Enter}')
+    expect(seen).toEqual([CASES[0]])
+    await user.keyboard(' ')
+    expect(seen).toEqual([CASES[0], CASES[0]])
+    rerender(<CaseGrid cases={CASES} selectedId="PR-0001" onSelect={(c) => seen.push(c)} />)
+    expect(first).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(screen.getAllByRole('row')[2]).getByText(CASES[1].date_raw))
+    expect(seen).toEqual([CASES[0], CASES[0], CASES[1]])
+  })
+
   it('calls onSelect with the full case when a row is clicked', async () => {
     const user = userEvent.setup()
     const seen = []

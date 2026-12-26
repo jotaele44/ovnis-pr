@@ -6,6 +6,7 @@ const shell = vi.hoisted(() => ({ mobile: false }));
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => shell.mobile }));
 
 import CaseDetail from '@/components/CaseDetail';
+import { setLocale } from '@/lib/locale';
 
 // The binding test for sourceUrl. src/lib/ovnis-format.test.js proves the
 // allowlist rejects javascript: and friends; that says nothing about whether
@@ -206,4 +207,47 @@ describe('CaseDetail — inspector on desktop, sheet on a phone', () => {
       shell.mobile = false;
     }
   });
+});
+
+describe('CaseDetail — source metadata availability without source disclosure', () => {
+  it('distinguishes missing source metadata from recorded metadata', () => {
+    openCase({ source_ref: null, source_hash: null });
+    const provenance = screen.getByRole('region', { name: 'Source metadata' });
+    expect(within(provenance).getAllByText('Not supplied')).toHaveLength(2);
+  });
+
+  it('reports shape only without exposing an unadjudicated reference or digest', () => {
+    const source_ref = 'archive/private/fixture-locator';
+    const source_hash = 'a'.repeat(64);
+    openCase({ source_ref, source_hash }, { allFields: true });
+    const provenance = screen.getByRole('region', { name: 'Source metadata' });
+    expect(within(provenance).getByText('Recorded; content not shown')).toBeVisible();
+    expect(within(provenance).getByText('SHA-256 format recorded; bytes not verified')).toBeVisible();
+    expect(screen.queryByText(source_ref)).not.toBeInTheDocument();
+    expect(screen.queryByText(source_hash)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ internal: 'hidden' }, 'not-a-digest'],
+    ['  ', ['hidden']],
+    [1, 'a'.repeat(63)],
+  ])('rejects malformed reference and digest metadata', (source_ref, source_hash) => {
+    openCase({ source_ref, source_hash });
+    const provenance = screen.getByRole('region', { name: 'Source metadata' });
+    expect(within(provenance).getAllByText('Malformed or unrecognized')).toHaveLength(2);
+  });
+});
+
+it('presents source availability in Spanish without exposing raw values', () => {
+  setLocale('es');
+  try {
+    const { unmount } = render(<CaseDetail case={{ ...baseCase, source_ref: 'fixture/hidden', source_hash: 'a'.repeat(64) }} />);
+    const provenance = screen.getByRole('region', { name: 'Metadatos de la fuente' });
+    expect(within(provenance).getByText('Registrada; contenido no mostrado')).toBeVisible();
+    expect(within(provenance).getByText('Formato SHA-256 registrado; bytes no verificados')).toBeVisible();
+    expect(screen.queryByText('fixture/hidden')).not.toBeInTheDocument();
+    unmount();
+  } finally {
+    setLocale('en');
+  }
 });

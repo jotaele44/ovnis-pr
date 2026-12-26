@@ -731,6 +731,27 @@
           "tests/test_derive_municipalities.py"
         ]
       }
+    },
+    {
+      "id": "seeded-runtime-receipt-checker",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Canonical federation receipt comparator runs automatically in the hosted seeded-browser CI step; not an operator GUI workflow.",
+      "candidate_ids": [
+        "analysis_module:scripts/check_runtime_receipt.py",
+        "analysis_symbol:scripts/check_runtime_receipt.py:ReceiptError",
+        "analysis_symbol:scripts/check_runtime_receipt.py:compare",
+        "analysis_symbol:scripts/check_runtime_receipt.py:load",
+        "analysis_symbol:scripts/check_runtime_receipt.py:main",
+        "cli_surface:scripts/check_runtime_receipt.py"
+      ],
+      "tests": {
+        "contract": [
+          "dashboard/tests/fixtures/test_build_runtime_receipt.py",
+          "dashboard/tests/seeded-parity.spec.mjs"
+        ]
+      }
     }
   ],
   "exceptions": []
