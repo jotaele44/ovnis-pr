@@ -116,6 +116,7 @@ export const MESSAGES = {
     'detail.allFields': 'Selected record fields',
     'detail.showAllFields': 'Show',
     'detail.hideAllFields': 'Hide',
+    'toast.dismiss': 'Dismiss notification',
   },
   es: {
     'app.subtitle': 'Registro de avistamientos UAP de Puerto Rico y revisión de testigos',
@@ -224,6 +225,7 @@ export const MESSAGES = {
     'detail.allFields': 'Campos seleccionados del registro',
     'detail.showAllFields': 'Mostrar',
     'detail.hideAllFields': 'Ocultar',
+    'toast.dismiss': 'Cerrar notificación',
   },
 }
 

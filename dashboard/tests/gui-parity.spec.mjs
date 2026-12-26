@@ -361,3 +361,49 @@ test("desktop case ID is a keyboard-reachable button opening its canonical detai
   await expect(detail).toContainText(fixture.description);
   await expect(record).toHaveAttribute("aria-pressed", "true");
 });
+
+// Isolated component fixture: no case, geometry, network, or source evidence.
+// These generic primitives are not proof of an active carousel in a case route.
+for (const [width, height, locale, label] of [
+  [1440, 900, "en", "Dismiss notification"],
+  [390, 844, "es", "Cerrar notificación"],
+]) {
+  test(`shared notification and carousel controls at ${width}px (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const pageErrors = [];
+    const writes = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("request", request => {
+      if (request.method() !== "GET") writes.push(request.method());
+    });
+    await page.route("**/*", route => route.request().url().startsWith("http://127.0.0.1:5173/")
+      ? route.continue() : route.abort());
+    await page.goto(`/tests/fixtures/shared-controls.html?locale=${locale}`);
+    await page.getByRole("button", { name: "Show notification" }).click();
+    const close = page.getByRole("button", { name: label });
+    await expect(close).toBeVisible();
+    const bounds = await close.boundingBox();
+    expect(bounds.width).toBeGreaterThanOrEqual(44);
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    if (locale === "en") await close.press("Enter");
+    else await close.click();
+    await expect(close).toHaveCount(0);
+    await expect(page.getByText(locale === "es" ? "Aviso de prueba" : "Synthetic notification")).toHaveCount(0);
+    const next = page.getByRole("button", { name: "Next slide" });
+    const prev = page.getByRole("button", { name: "Previous slide" });
+    const selected = page.getByTestId("selected-slide");
+    await expect(prev).toBeDisabled();
+    await next.click();
+    await expect(selected).toHaveText("1");
+    await next.press("Enter");
+    await expect(selected).toHaveText("2");
+    await expect(next).toBeDisabled();
+    await prev.click();
+    await expect(selected).toHaveText("1");
+    await prev.press("Enter");
+    await expect(selected).toHaveText("0");
+    await expect(prev).toBeDisabled();
+    expect(pageErrors).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+}

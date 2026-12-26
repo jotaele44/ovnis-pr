@@ -1,5 +1,6 @@
 import React from "react";
 import { useToast } from "@/components/ui/use-toast";
+import { useLocale } from "@/lib/locale";
 import {
   Toast,
   ToastClose,
@@ -11,10 +12,12 @@ import {
 
 export function Toaster() {
   const { toasts } = useToast();
+  const { t } = useLocale();
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
+      {toasts.map(function ({ id, title, description, action, open, onOpenChange, ...props }) {
+        if (!open) return null;
         return (
           <Toast key={id} {...props}>
             <div className="grid gap-1">
@@ -24,7 +27,7 @@ export function Toaster() {
               )}
             </div>
             {action}
-            <ToastClose />
+            <ToastClose aria-label={t("toast.dismiss")} onClick={() => onOpenChange(false)} />
           </Toast>
         );
       })}
