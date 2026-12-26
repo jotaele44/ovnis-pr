@@ -1,0 +1,214 @@
+{
+  "schema_version": "federation.gui-runtime-receipt/1.0",
+  "repository": "jotaele44/ovnis-pr",
+  "subject_commit": "eaec78bc9de447c8bd7dffb950ed2c1b53a62a6f",
+  "generated_at": "2026-12-26T17:15:57.491815+00:00",
+  "generator": {
+    "tool": "playwright",
+    "version": "1.66.1",
+    "spec": "dashboard/tests/seeded-parity.spec.mjs",
+    "projects": [
+      "desktop",
+      "mobile_web"
+    ]
+  },
+  "run": {
+    "kind": "ci",
+    "url": "https://github.com/jotaele44/ovnis-pr/actions/runs/51980749807"
+  },
+  "bound_paths": [
+    ".federation/gui-capabilities.json",
+    ".github/workflows/gui-capability-parity.yml",
+    "dashboard/package-lock.json",
+    "dashboard/package.json",
+    "dashboard/public/geo",
+    "dashboard/seeded-parity.playwright.config.mjs",
+    "dashboard/tests/fixtures/build_runtime_receipt.py",
+    "dashboard/tests/fixtures/seeded_backend.py",
+    "dashboard/tests/fixtures/test_build_runtime_receipt.py",
+    "dashboard/tests/seeded-parity.spec.mjs",
+    "scripts/check_runtime_receipt.py"
+  ],
+  "dimensions": {
+    "data": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "desktop.candidate-exclusion",
+          "kind": "route_backend_data",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Candidate API and displayed queue exclude seeded placeholder."
+        },
+        {
+          "id": "desktop.case-health-list",
+          "kind": "route_backend_data",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Actual cases, health conservation (3/1/2) and displayed count."
+        },
+        {
+          "id": "desktop.not-found-recovery",
+          "kind": "route_backend_data",
+          "target": "*",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Not-found UI returns home and reloads actual backend; no data claimed on 404 itself."
+        },
+        {
+          "id": "desktop.provenance-availability",
+          "kind": "route_backend_data",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Recorded, missing and malformed source metadata rendered without revealing raw locators/digests."
+        },
+        {
+          "id": "desktop.statistics",
+          "kind": "route_backend_data",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Actual API and visible KPI totals agree."
+        },
+        {
+          "id": "mobile_web.candidate-exclusion",
+          "kind": "route_backend_data",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Candidate API and displayed queue exclude seeded placeholder."
+        },
+        {
+          "id": "mobile_web.case-health-list",
+          "kind": "route_backend_data",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Actual cases, health conservation (3/1/2) and displayed count."
+        },
+        {
+          "id": "mobile_web.not-found-recovery",
+          "kind": "route_backend_data",
+          "target": "*",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Not-found UI returns home and reloads actual backend; no data claimed on 404 itself."
+        },
+        {
+          "id": "mobile_web.provenance-availability",
+          "kind": "route_backend_data",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Recorded, missing and malformed source metadata rendered without revealing raw locators/digests."
+        },
+        {
+          "id": "mobile_web.statistics",
+          "kind": "route_backend_data",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Actual API and visible KPI totals agree."
+        }
+      ]
+    },
+    "identity": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "desktop.case-selection",
+          "kind": "identity_round_trip",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Exact detail API equals list record; selected keyboard or touch row resolves same case."
+        },
+        {
+          "id": "mobile_web.case-selection",
+          "kind": "identity_round_trip",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Exact detail API equals list record; selected keyboard or touch row resolves same case."
+        }
+      ]
+    },
+    "geometry": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "desktop.map-pin",
+          "kind": "geometry_round_trip",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Actual one-point GeoJSON and rendered click or touch resolve exact case."
+        },
+        {
+          "id": "desktop.unmapped-excluded",
+          "kind": "geometry_round_trip",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Unmapped case retains no coordinates and does not add a map feature."
+        },
+        {
+          "id": "mobile_web.map-pin",
+          "kind": "geometry_round_trip",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Actual one-point GeoJSON and rendered click or touch resolve exact case."
+        },
+        {
+          "id": "mobile_web.unmapped-excluded",
+          "kind": "geometry_round_trip",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Unmapped case retains no coordinates and does not add a map feature."
+        }
+      ]
+    },
+    "device": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "desktop.application-route",
+          "kind": "device_route",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Case list, map, statistics, candidates and dialog traversed with no horizontal overflow."
+        },
+        {
+          "id": "desktop.not-found-route",
+          "kind": "device_route",
+          "target": "*",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "Not-found page and Go Home control work at this viewport."
+        },
+        {
+          "id": "mobile_web.application-route",
+          "kind": "device_route",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Case list, map, statistics, candidates and dialog traversed with no horizontal overflow."
+        },
+        {
+          "id": "mobile_web.not-found-route",
+          "kind": "device_route",
+          "target": "*",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "Not-found page and Go Home control work at this viewport."
+        }
+      ]
+    }
+  }
+}

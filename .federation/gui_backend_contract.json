@@ -305,28 +305,40 @@
   ],
   "runtime_evidence": {
     "data": {
-      "state": "OPEN",
-      "evidence": []
+      "state": "PASS",
+      "evidence": [
+        ".federation/runtime-receipt.json",
+        "dashboard/tests/seeded-parity.spec.mjs"
+      ]
     },
     "identity": {
-      "state": "OPEN",
-      "evidence": []
+      "state": "PASS",
+      "evidence": [
+        ".federation/runtime-receipt.json",
+        "dashboard/tests/seeded-parity.spec.mjs"
+      ]
     },
     "geometry": {
-      "state": "OPEN",
-      "evidence": []
+      "state": "PASS",
+      "evidence": [
+        ".federation/runtime-receipt.json",
+        "dashboard/tests/seeded-parity.spec.mjs"
+      ]
     },
     "device": {
-      "state": "OPEN",
-      "evidence": []
+      "state": "PASS",
+      "evidence": [
+        ".federation/runtime-receipt.json",
+        "dashboard/tests/seeded-parity.spec.mjs"
+      ]
     }
   },
   "certification": {
     "state": "OPEN",
     "material_residue": [
-      "Prove case/observation evidence states cannot be visually promoted beyond backend truth.",
-      "Source reference and digest availability now represented without revealing raw values; original source bytes, reference disclosure authorization and corpus completeness remain unqualified.",
-      "Seeded actual FastAPI/Playwright receipt emission produced 20 observed local checks; hosted bootstrap artifact and exact-head freshness/comparator remain required."
+      "Live case/observation evidence authenticity, completeness and source bytes remain unqualified; seeded GUI tests do not establish corpus claims.",
+      "Source reference/digest availability is represented without revealing raw values; reference disclosure authorization remains unqualified.",
+      "Physical devices, native runtime, production deployment and federation-wide governance are outside this seeded web receipt."
     ]
   }
 }
