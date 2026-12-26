@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/ovnis-pr",
-  "source_commit": "3589e4b714ae323038e882a67d129995c5a12d69",
+  "source_commit": "a1c40f98fb0ebbc4e4b902bafcabbefdd778699e",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -326,7 +326,7 @@
     "material_residue": [
       "Prove case/observation evidence states cannot be visually promoted beyond backend truth.",
       "Source reference and digest availability now represented without revealing raw values; original source bytes, reference disclosure authorization and corpus completeness remain unqualified.",
-      "Seeded actual FastAPI and browser case, identity, geometry and device checks passed locally; hosted exact-head replay and durable runtime receipt remain required."
+      "Seeded actual FastAPI/Playwright receipt emission produced 20 observed local checks; hosted bootstrap artifact and exact-head freshness/comparator remain required."
     ]
   }
 }
