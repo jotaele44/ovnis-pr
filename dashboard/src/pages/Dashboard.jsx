@@ -193,7 +193,7 @@ export default function Dashboard() {
         </button>
         <HomeBrand brandMark={brandMark} label={t('nav.home')} onHome={()=>{setView('cases');setMapOnly(false)}} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-semibold text-slate-100 leading-none">OVNIS</h1>
+          <h1 className="truncate text-sm font-semibold text-slate-100 leading-none">OVNIs</h1>
           <p className="mt-0.5 truncate text-[11px] text-slate-400">{t('app.subtitle')}</p>
         </div>
         {!isMobile && (
