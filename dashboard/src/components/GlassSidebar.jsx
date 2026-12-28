@@ -122,7 +122,7 @@ export default function GlassSidebar({ sidebar, id, view, onChange, shellMobile 
       <div className="flex shrink-0 items-center gap-2.5 px-4 py-4">
         <img src={brandMark} alt="" aria-hidden="true" className="h-9 w-9 rounded-lg" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold tracking-tight text-foreground">OVNIS · Ovnis-PR</p>
+          <p className="truncate text-sm font-bold tracking-tight text-foreground">OVNIs</p>
           <p className="truncate text-[11px] text-muted-foreground">{t('app.subtitle')}</p>
         </div>
         {sidebar.mobile && (

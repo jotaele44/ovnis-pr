@@ -21,6 +21,7 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useLocale } from '@/lib/locale'
 import brandMark from "@/assets/icon-64.png?inline";
+import HomeBrand from "@/components/HomeBrand.js"
 import { scrollRegion } from '@/lib/scrollRegion'
 
 const PROGRAM_TIMELINE = [
@@ -190,9 +191,9 @@ export default function Dashboard() {
         >
           <PanelLeft className="h-4 w-4" aria-hidden="true" />
         </button>
-        <img src={brandMark} alt="" aria-hidden="true" className="h-6 w-6 shrink-0 rounded-md" />
+        <HomeBrand brandMark={brandMark} label={t('nav.home')} onHome={()=>{setView('cases');setMapOnly(false)}} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-semibold text-slate-100 leading-none">OVNIS · Ovnis-PR</h1>
+          <h1 className="truncate text-sm font-semibold text-slate-100 leading-none">OVNIs</h1>
           <p className="mt-0.5 truncate text-[11px] text-slate-400">{t('app.subtitle')}</p>
         </div>
         {!isMobile && (

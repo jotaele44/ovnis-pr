@@ -10,6 +10,7 @@
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
+    "posttest": "node --test tests/*.node.mjs",
     "test:watch": "vitest",
     "test:gui-parity": "playwright test -c gui-parity.playwright.config.mjs",
     "test:seeded-parity": "playwright test -c seeded-parity.playwright.config.mjs && python3 tests/fixtures/build_runtime_receipt.py",
