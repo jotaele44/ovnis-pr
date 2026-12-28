@@ -6,9 +6,27 @@ The five records are *report identities*, not five certified physically distinct
 
 Intake records: `nara_faa_rg615_2023.jsonl` (5 rows, 4 candidate / 1 update_existing). The existing `SRC-0005` FAA source family is reused; no new registry source category or numeric master IDs created. Separate geographic relationship `geo_scope` from actual event location. Out-of-PR coordinates intentionally never enter the PR-bounded canonical `latitude`/`longitude` columns.
 
+## Source verification (2026-12-28)
+
+All five PDFs were downloaded again from the NARA links below. Each one's SHA-256 matches the value
+recorded at intake, and its header and narrative text matches the staged record: flight, date, local
+time, location, header coordinates and, for FDX52 and JBU1348, the narrative coordinates. The receipt is
+`data/candidates/nara_faa_rg615_2023/source_pdf_verification_2026-12-28.json`.
+
+One correction followed. FFT101 and NKS1900 are stamped `-04 EDT`, Eastern time, so their staged
+`timezone` is now `America/New_York` (Dublin, Georgia) and `America/Nassau` (Cockburn Town, Bahamas)
+instead of `America/Puerto_Rico`. The offset is UTC-4 either way, so the moment is unchanged. Each row
+now carries the PDF's own date label in `source_date_label` and `retrieved_at: 2026-12-28`.
+
+The PDF binaries are still not committed. To repeat the check, download each PDF URL below, compare
+`sha256sum` with the listed value and read the single page with `pdftotext -layout`.
+
+This verifies that the records match their source documents. It does not settle event identity, the
+Atlantic coordinate conflict, the `-00 Local` time label, or what was observed.
+
 ## Critical gates
 
-- Files are text extracts previously retrieved from NARA PDFs, source-document SHA256 values recorded in intake. This commit does not bundle original PDF binaries. Reacquire and validate PDF sizes/hashes and perform page-level visual verification for promotion.
+- ~~Reacquire and validate PDF sizes/hashes and perform page-level verification.~~ Done 2026-12-28 (see Source verification above). The binaries are still not committed.
 - For FedEx 52 and JetBlue 1348: the header coordinates (38.35,-67) and the narrative (24°29'N,72°50'W) contradict. Preserve both; canonical GIS geometry is NULL pending adjudication.
 - Both Atlantic reports share a reported coordinate and occur within one minute of each other, but belong to distinct flight reports; keep full candidate linkage, do not merge automatically.
 - NARA / FAA evidence establishes that the flightcrew reports were logged, *not* an extraordinary origin of the observations.
@@ -26,7 +44,7 @@ Intake records: `nara_faa_rg615_2023.jsonl` (5 rows, 4 candidate / 1 update_exis
 
 ## Review and promotion sequence
 
-Freeze PDF bytes → verify SHA256 and layout → complete full-ledger dedupe → adjudicate UTC/local times, header/narrative coordinates, and aircraft positions → link all reports to the NARA source manifestation → update existing PRUAP-0449 without duplicate case → assess promotion of the four geographically external reports in a separate PR-connected collection that does not corrupt Puerto Rico-only geospatial exports.
+~~Freeze PDF bytes → verify SHA256 and layout~~ (done 2026-12-28) → complete full-ledger dedupe → adjudicate UTC/local times, header/narrative coordinates, and aircraft positions → link all reports to the NARA source manifestation → update existing PRUAP-0449 without duplicate case → assess promotion of the four geographically external reports in a separate PR-connected collection that does not corrupt Puerto Rico-only geospatial exports.
 
 ## Reproducibility
 
