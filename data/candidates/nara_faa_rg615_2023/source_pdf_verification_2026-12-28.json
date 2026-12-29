@@ -1,0 +1,132 @@
+{
+  "schema_version": "ovnis_source_pdf_verification_v1",
+  "intake": "data/candidates/nara_faa_rg615_2023.jsonl",
+  "retrieved_at": "2026-12-28",
+  "method": "HTTPS download of each NARA RG615 PDF, SHA-256 of the bytes, pdftotext -layout of the single page, header and narrative fields compared with the staged record.",
+  "records": [
+    {
+      "record_id": "NARAFAA-499915797",
+      "uap_record_identifier": "237UAP00498",
+      "flight_identifier": "FFT101",
+      "pdf_url": "https://catalog.archives.gov/medialz/electronic-records/rg-615/493468575/237UAP00498.pdf",
+      "bytes": 247720,
+      "sha256": "029de8d3664b276e69e2cb7a081a83b83492b14efe7584a30608d30a5bdf1da2",
+      "pages": 1,
+      "source_date_label": "4/8/2023 11:56:00 PM (-04 EDT)",
+      "source_title": "FFT101 UFO-UAP ACTIVITY 04-08-2023",
+      "source_header_coordinates": {
+        "latitude": 32.5647222,
+        "longitude": -82.9849722
+      },
+      "checks": {
+        "sha256_matches_staged_source_hash": true,
+        "flight_identifier_in_title": true,
+        "date_matches_date_local": true,
+        "header_coordinates_match": true
+      },
+      "all_checks_pass": true
+    },
+    {
+      "record_id": "NARAFAA-499915817",
+      "uap_record_identifier": "237UAP00519",
+      "flight_identifier": "NKS1900",
+      "pdf_url": "https://catalog.archives.gov/medialz/electronic-records/rg-615/493468575/237UAP00519.pdf",
+      "bytes": 247625,
+      "sha256": "bf7da9f708bc2b292ca0253cb9da26b572ed9b76f09cdc784bf2058451c907e7",
+      "pages": 1,
+      "source_date_label": "6/27/2023 12:11:00 AM (-04 EDT)",
+      "source_title": "NKS1900 UFO-UAP ACTIVITY 06-27-2023",
+      "source_header_coordinates": {
+        "latitude": 24.0527442,
+        "longitude": -74.5302159
+      },
+      "checks": {
+        "sha256_matches_staged_source_hash": true,
+        "flight_identifier_in_title": true,
+        "date_matches_date_local": true,
+        "header_coordinates_match": true
+      },
+      "all_checks_pass": true
+    },
+    {
+      "record_id": "NARAFAA-499915833",
+      "uap_record_identifier": "237UAP00535",
+      "flight_identifier": "FDX52",
+      "pdf_url": "https://catalog.archives.gov/medialz/electronic-records/rg-615/493468575/237UAP00535.pdf",
+      "bytes": 247714,
+      "sha256": "8534aa9997e97d98c6739139e19e6a9d278ec91eea7a36721298fbda8a953aea",
+      "pages": 1,
+      "source_date_label": "8/7/2023 11:00:00 PM (-00 Local)",
+      "source_title": "FDX52 UFO-UAP ACTIVITY 08-07-2023",
+      "source_header_coordinates": {
+        "latitude": 38.35,
+        "longitude": -67.0
+      },
+      "checks": {
+        "sha256_matches_staged_source_hash": true,
+        "flight_identifier_in_title": true,
+        "date_matches_date_local": true,
+        "header_coordinates_match": true,
+        "narrative_coordinates_in_text": true
+      },
+      "all_checks_pass": true
+    },
+    {
+      "record_id": "NARAFAA-499915834",
+      "uap_record_identifier": "237UAP00536",
+      "flight_identifier": "JBU1348",
+      "pdf_url": "https://catalog.archives.gov/medialz/electronic-records/rg-615/493468575/237UAP00536.pdf",
+      "bytes": 247840,
+      "sha256": "35827c483212c8f1121f863230ea25eb35567669b0725c14e065c2883e4f471f",
+      "pages": 1,
+      "source_date_label": "8/7/2023 11:01:00 PM (-00 Local)",
+      "source_title": "JBU1348 UFO-UAP ACTIVITY 08-07-2023",
+      "source_header_coordinates": {
+        "latitude": 38.35,
+        "longitude": -67.0
+      },
+      "checks": {
+        "sha256_matches_staged_source_hash": true,
+        "flight_identifier_in_title": true,
+        "date_matches_date_local": true,
+        "header_coordinates_match": true,
+        "narrative_coordinates_in_text": true
+      },
+      "all_checks_pass": true
+    },
+    {
+      "record_id": "NARAFAA-499915869",
+      "uap_record_identifier": "237UAP00573",
+      "flight_identifier": "FFT4139",
+      "pdf_url": "https://catalog.archives.gov/medialz/electronic-records/rg-615/493468575/237UAP00573.pdf",
+      "bytes": 247854,
+      "sha256": "ec93312335befbcf99f016a6075d975b902717c0a9c3f670ec1dbcc772a30168",
+      "pages": 1,
+      "source_date_label": "11/18/2023 10:18:00 PM (-04 AST)",
+      "source_title": "FFT4139 UFO-UAP ACTIVITY 11-18-2023",
+      "source_header_coordinates": {
+        "latitude": 18.4670588,
+        "longitude": -66.1184593
+      },
+      "checks": {
+        "sha256_matches_staged_source_hash": true,
+        "flight_identifier_in_title": true,
+        "date_matches_date_local": true,
+        "header_coordinates_match": true
+      },
+      "all_checks_pass": true
+    }
+  ],
+  "summary": {
+    "records": 5,
+    "all_checks_pass": 5
+  },
+  "findings": [
+    "All five PDFs match the SHA-256 recorded at intake.",
+    "FFT101 and NKS1900 are stamped \"-04 EDT\" (Eastern), not Puerto Rico time; same UTC-4 offset on those dates, so the instant is unchanged. Staged timezone corrected to America/New_York (Dublin, Georgia) and America/Nassau (Cockburn Town, Bahamas).",
+    "FDX52 and JBU1348: the header coordinate 38.35,-67 and the narrative 2429N/7250W both appear in the PDF; the conflict is in the source and stays unresolved. The \"-00 Local\" date label and the 2300E/2301E narrative times stay unadjudicated.",
+    "FFT4139: 10:18 PM -04 AST matches 22:18 America/Puerto_Rico. Its header coordinate 18.4670588,-66.1184593 is a San Juan locality point, not an aircraft position.",
+    "This verifies that the staged records match their source documents. It does not establish event identity or the nature of what was observed."
+  ],
+  "state": "SOURCE_BYTES_VERIFIED_PROMOTION_STILL_GATED"
+}
