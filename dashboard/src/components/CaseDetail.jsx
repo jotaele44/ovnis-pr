@@ -18,7 +18,7 @@ import { usePinLabels } from '@/lib/pinLabels'
 // Keep generic field and Raw JSON rendering scoped to selected display fields.
 const RECORD_OPTIONS = { titleKey: 'case_id', subtitleKey: 'date_raw' }
 
-export default function CaseDetail({ case: c, onClose }) {
+export default function CaseDetail({ case: c, onClose, onCloseAutoFocus }) {
   const isMobile = useIsMobile()
   const { t } = useLocale()
   const agency = c ? sourceFamilyMeta(c.source_family) : null
@@ -36,6 +36,7 @@ export default function CaseDetail({ case: c, onClose }) {
       <SheetContent
         side={isMobile ? 'bottom' : 'right'}
         onInteractOutside={isMobile ? undefined : (event) => event.preventDefault()}
+        onCloseAutoFocus={onCloseAutoFocus}
         style={isMobile ? undefined : { top: 'calc(var(--header-h) + var(--safe-top))', height: 'auto', maxWidth: 'min(100vw, 29rem)' }}
         className={cn(
           'bg-slate-950 border-slate-800 text-slate-200 overflow-y-auto',

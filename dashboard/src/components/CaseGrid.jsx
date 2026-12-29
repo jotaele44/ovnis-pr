@@ -52,7 +52,10 @@ export function pageSlice(rows, page, pageSize) {
 // All 470 master cases (includes cases without coordinates or source URLs,
 // both flagged inline rather than hidden). Rendered as a table in the desktop
 // side pane and as touch cards on the mobile shell; filters and paging are shared.
-export default function CaseGrid({ cases = [], selectedId, onSelect }) {
+// `corpusState` says whether `cases` is an answer yet: while the ledger is still
+// loading ('checking') or could not be read ('unavailable') an empty list is not
+// "no cases match", so the empty state must not claim it.
+export default function CaseGrid({ cases = [], selectedId, onSelect, corpusState }) {
   const isMobile = useIsMobile()
   const { t } = useLocale()
   const [decade, setDecade] = useState('all')
@@ -88,6 +91,7 @@ export default function CaseGrid({ cases = [], selectedId, onSelect }) {
 
   const periodLabel = t('cases.period')
   const tierLabel = t('cases.tier')
+  const corpusPending = corpusState === 'checking' || corpusState === 'unavailable'
   const chips = [
     q.trim() && { key: 'q', label: `“${q.trim()}”`, clear: () => change(setQ)('') },
     decade !== 'all' && { key: 'decade', label: `${periodLabel}: ${decade}`, clear: () => change(setDecade)('all') },
@@ -160,10 +164,12 @@ export default function CaseGrid({ cases = [], selectedId, onSelect }) {
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 pb-2 shell-desktop:px-2 text-xs text-slate-400">
-        <p aria-live="polite">
-          <span data-testid="case-count" className="font-semibold text-slate-200">{rows.length}</span>{' '}
-          {t('cases.ofTotal', { total: cases.length })}
-        </p>
+        {!corpusPending && (
+          <p aria-live="polite">
+            <span data-testid="case-count" className="font-semibold text-slate-200">{rows.length}</span>{' '}
+            {t('cases.ofTotal', { total: cases.length })}
+          </p>
+        )}
         {chips.map((chip) => (
           <button
             key={chip.key}
@@ -182,7 +188,9 @@ export default function CaseGrid({ cases = [], selectedId, onSelect }) {
       </div>
 
       <div {...scrollRegion("Cases", scrollRef)} className="flex-1 min-h-0 overflow-auto">
-        {rows.length === 0 ? (
+        {corpusPending ? (
+          <p role="status" className="px-3 py-8 text-sm text-slate-300">{t(`corpus.${corpusState}`)}</p>
+        ) : rows.length === 0 ? (
           <FederationEmptyState
             className="py-8"
             title={t('cases.empty.title')}
@@ -268,7 +276,7 @@ function CaseCard({ c, selected, onSelect, t }) {
   return (
     <button
       type="button"
-      onClick={() => onSelect?.(c)}
+      onClick={(event) => onSelect?.(c, event.currentTarget)}
       aria-pressed={selected}
       className={cn(
         'block min-h-[44px] w-full rounded-lg border p-3 text-left transition-colors',
@@ -319,7 +327,7 @@ function CaseTable({ items, selectedId, onSelect, t }) {
           return (
             <TableRow
               key={c.case_id}
-              onClick={() => onSelect?.(c)}
+              onClick={(event) => onSelect?.(c, event.currentTarget.querySelector('[data-case-opener]'))}
               className={cn(
                 'cursor-pointer border-slate-800',
                 selectedId === c.case_id ? 'bg-violet-500/10' : agency?.rowTint,
@@ -336,7 +344,18 @@ function CaseTable({ items, selectedId, onSelect, t }) {
                       {t('cases.noUrl')}
                     </span>
                   )}
-                  {c.case_id}
+                  {/* The row click is a mouse convenience; this button is what a
+                      keyboard or screen-reader user opens the case with, and where
+                      focus returns when the detail closes. */}
+                  <button
+                    type="button"
+                    data-case-opener
+                    aria-label={t('cases.openCase', { id: c.case_id })}
+                    onClick={(event) => { event.stopPropagation(); onSelect?.(c, event.currentTarget) }}
+                    className="rounded text-violet-200 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2"
+                  >
+                    {c.case_id}
+                  </button>
                 </span>
               </TableCell>
               <TableCell className="text-xs text-slate-400 whitespace-nowrap">{c.date_raw}</TableCell>
