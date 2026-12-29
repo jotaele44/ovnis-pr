@@ -49,6 +49,14 @@ starts on changes to `server/backend`.
 - `desktop/launch.py` — picks a free port, starts uvicorn, opens a native
   [pywebview](https://pywebview.flowrl.com/) window (falls back to the
   default browser). Flags: `--no-window`, `--browser`, `--smoke`.
+- `desktop/workspace_preferences.py` — keeps the chosen language in
+  `ovnis-workspace-prefs-v1.json` in the app's per-user state directory. The
+  app is served from a different local port at each launch, so the browser
+  storage the dashboard otherwise uses starts empty every time; this file is
+  what makes the language stick. `launch.py` exposes it to the dashboard page
+  (and only that page) as two calls on the window's bridge, by extending the
+  shared runtime's bridge class; `tests/test_workspace_preferences.py` covers
+  the store everywhere and the wiring in `desktop-build`.
 - `desktop/setup.py` — idempotent one-time setup (`--force` to redo).
 
 ## Command line

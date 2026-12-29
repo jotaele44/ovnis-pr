@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react'
+import { desktopPreferences } from '@/lib/desktopPreferences'
 import { createPref } from '@/lib/prefs'
 
 export const LOCALES = ['en', 'es']
@@ -241,7 +242,20 @@ const deviceLocale = () =>
 
 const pref = createPref('ovnis.locale', deviceLocale, isLocale)
 
-export const setLocale = (locale) => pref.set(locale)
+// In the desktop app the language is also kept on disk (see
+// lib/desktopPreferences.js), because browser storage does not survive a
+// restart there. Once the stored choice arrives it becomes the language;
+// `pref.set` ignores "nothing stored" (null) and an unchanged value.
+const adoptStoredLocale = () => pref.set(desktopPreferences.get().locale)
+desktopPreferences.subscribe(adoptStoredLocale)
+// It may already have arrived, if that module finished loading first.
+adoptStoredLocale()
+
+export const setLocale = (locale) => {
+  if (!isLocale(locale)) return
+  pref.set(locale)
+  void desktopPreferences.commit('locale', locale)
+}
 export const getLocale = () => pref.get()
 
 export function useLocale() {
@@ -250,5 +264,5 @@ export function useLocale() {
     document.documentElement.lang = locale
   }, [locale])
   const t = useCallback((key, vars) => translate(locale, key, vars), [locale])
-  return { locale, setLocale: pref.set, t }
+  return { locale, setLocale, t }
 }

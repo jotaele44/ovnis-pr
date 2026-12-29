@@ -12,6 +12,7 @@ on:
       - "requirements-desktop.txt"
       - "tests/test_desktop_launchpad.py"
       - "tests/test_launchpad_declaration.py"
+      - "tests/test_workspace_preferences.py"
       - ".github/workflows/desktop-build.yml"
 
 permissions:
@@ -114,6 +115,12 @@ jobs:
       - name: This app's Launch Pad declaration and Guest guard
         shell: bash
         run: python -m pytest tests/test_desktop_launchpad.py tests/test_launchpad_declaration.py -q
+
+      # desktop/launch.py extends the runtime's bridge class by name; these fail
+      # if a new prii-desktop pin no longer provides what that relies on.
+      - name: Desktop preferences store and its bridge wiring
+        shell: bash
+        run: python -m pytest tests/test_workspace_preferences.py -q
 
       - name: Freeze console build
         env:

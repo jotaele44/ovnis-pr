@@ -731,6 +731,27 @@
           "tests/test_derive_municipalities.py"
         ]
       }
+    },
+    {
+      "id": "desktop-preferences-store",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Storage behind a control the dashboard already has, not a workflow of its own. The desktop app serves the dashboard from a new local port at each launch, so the browser storage that holds the language chosen with the existing EN/ES toggle starts empty every time; desktop/workspace_preferences.py keeps that one choice in a validated file in the app's per-user state directory, and desktop/launch.py offers it to the dashboard page as two calls on the desktop window's bridge. The user-facing surface is the language toggle in case-research-dashboard, which reads and writes through dashboard/src/lib/desktopPreferences.js; nothing here is operated from a terminal.",
+      "candidate_ids": [
+        "python_module:desktop/workspace_preferences.py",
+        "python_symbol:desktop/launch.py:install_preferences_bridge",
+        "python_symbol:desktop/workspace_preferences.py:PreferenceFile",
+        "python_symbol:desktop/workspace_preferences.py:require_workspace_origin"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_workspace_preferences.py"
+        ],
+        "frontend": [
+          "dashboard/src/lib/desktopPreferences.test.js"
+        ]
+      }
     }
   ],
   "exceptions": []
