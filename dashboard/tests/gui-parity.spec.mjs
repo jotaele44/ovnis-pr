@@ -323,3 +323,41 @@ test("Statistics is a normal page; the map behind it is kept, with its layers an
   await expect(page.getByLabel("Filter cases from date")).toHaveValue("1990-01-01");
   await expect(page.getByText(/\d+ shown/)).toHaveText(shown);
 });
+
+
+// A wholly synthetic record (no coordinates, witness name, or source link)
+// isolates keyboard selection from the real evidence corpus and its locations.
+test("desktop case ID is a keyboard-reachable button opening its canonical detail", async ({ page }) => {
+  await page.route("https://**", (route) => route.abort("blockedbyclient"));
+  const fixture = {
+    case_id: "OV-QA-KEYBOARD", date_raw: "2020", decade: "2020s",
+    evidence_tier: "T3", confidence: "UNVERIFIED",
+    description: "Synthetic keyboard test record.", location: { string: "Synthetic only" },
+    source_family: "none",
+  };
+  for (const [path, payload] of [
+    ["cases", [fixture]],
+    ["geojson", { type: "FeatureCollection", features: [] }],
+    ["health", { status: "ok", master: 1, mapped: 0, unmapped: 1 }],
+  ]) {
+    await page.route(`**/${path}`, (route) => route.fulfill({
+      json: payload, headers: { "access-control-allow-origin": "*" },
+    }));
+  }
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const record = page.getByRole("table").getByRole("button", { name: fixture.case_id, exact: true });
+  await expect(record).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search cases" }).focus();
+  for (let i = 0; i < 5; i += 1) {
+    if (await record.evaluate((element) => element === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(record).toBeFocused();
+  await expect(record).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Enter");
+  const detail = page.getByRole("dialog");
+  await expect(detail).toBeVisible();
+  await expect(detail.getByRole("heading", { name: `${fixture.case_id} · ${fixture.date_raw}` })).toBeVisible();
+  await expect(detail).toContainText(fixture.description);
+  await expect(record).toHaveAttribute("aria-pressed", "true");
+});
