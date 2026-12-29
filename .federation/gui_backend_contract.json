@@ -1,0 +1,344 @@
+{
+  "schema_version": "federation.gui-backend-contract/1.0",
+  "repository": "Jotaele44/ovnis-pr",
+  "source_commit": "1b3cf8546d22c54a5b4ffaec4ea6478b002a633b",
+  "policy": {
+    "require_zero_material_residue": true,
+    "dimensions": [
+      "executability",
+      "semantic",
+      "state",
+      "auth",
+      "data",
+      "provenance",
+      "device",
+      "identity",
+      "geometry",
+      "authority"
+    ]
+  },
+  "discovery": {
+    "backend_roots": [
+      "server/backend",
+      "scripts"
+    ],
+    "frontend_roots": [
+      "dashboard/src"
+    ],
+    "route_files": [
+      "dashboard/src/App.jsx"
+    ],
+    "navigation_files": [
+      "dashboard/src/pages/Dashboard.jsx"
+    ],
+    "existing_gui_capability_manifests": [
+      ".federation/gui-capabilities.json"
+    ]
+  },
+  "authority": {
+    "semantic_authority": "uap-uso-observation-evidence-domain",
+    "mutation_authority": "ovnis-domain-state-only",
+    "identity_authority": "uap-uso-case-observation-source-identities",
+    "geometry_authority": "consumer-of-spiderweb-for-federated-geometry",
+    "provenance_authority": "uap-uso-source-and-case-evidence-provenance"
+  },
+  "auth": {
+    "mutating_route_policy": "require_guard_or_explicit_public",
+    "guard_patterns": [
+      "Depends\\(",
+      "require_admin",
+      "require_write",
+      "_WRITE_GUARD",
+      "_require_key",
+      "dependencies\\s*="
+    ],
+    "explicit_public_mutations": []
+  },
+  "provenance": {
+    "required_fields_when_available": [
+      "source_ref",
+      "source_hash",
+      "evidence_tier",
+      "review_status",
+      "confidence"
+    ],
+    "frontend_evidence_files": [
+      "dashboard/src/App.jsx",
+      "dashboard/src/pages/Dashboard.jsx",
+      "dashboard/src/components/CaseDetail.jsx",
+      "dashboard/src/components/CandidateReview.jsx",
+      "dashboard/src/lib/ovnis-format.js"
+    ]
+  },
+  "devices": {
+    "desktop": true,
+    "mobile_web": true,
+    "native_ios": false,
+    "native_evidence_files": [],
+    "intentional_restrictions": []
+  },
+  "backend_only_allowlist": [],
+  "gui_only_allowlist": [
+    {
+      "pattern": "^dashboard/src/components/CaseDetail\\.jsx:72:unlabeled\\-control$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "Source anchor points only to a browser-safe HTTP(S) citation accepted by sourceUrl and displays the existing sourceLabel; no mutation.",
+      "evidence": [
+        "dashboard/src/lib/ovnis-format.js",
+        "dashboard/src/components/CaseDetail.jsx:72"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/CaseGrid\\.jsx:168:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Filter chip button clears only the associated local filter and carries a translated removal label.",
+      "evidence": [
+        "dashboard/src/components/CaseGrid.jsx:168",
+        "dashboard/src/components/CaseGrid.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/CaseGrid\\.jsx:269:\\)\\}\\ \\)\\}\\ \\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Native mobile case card invokes onSelect with the existing original case and preserves selection.",
+      "evidence": [
+        "dashboard/src/components/CaseGrid.jsx:269",
+        "dashboard/src/components/CaseGrid.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/CaseGrid\\.jsx:339:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Native desktop case ID button calls onSelect with the unchanged original record, stops propagation and declares selected state.",
+      "evidence": [
+        "dashboard/src/components/CaseGrid.jsx:339",
+        "dashboard/src/components/CaseGrid.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/GlassSidebar\\.jsx:71:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Label and range input adjust only local navigation opacity through sidebar.setOpacity.",
+      "evidence": [
+        "dashboard/src/components/GlassSidebar.jsx:68",
+        "dashboard/src/components/GlassSidebar.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/GlassSidebar\\.jsx:82:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Reset button resets only local sidebar opacity preference.",
+      "evidence": [
+        "dashboard/src/components/GlassSidebar.jsx:82",
+        "dashboard/src/components/GlassSidebar.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/ProgramTimeline\\.jsx:60:unlabeled\\-control$",
+      "classification": "INTERNAL_NAVIGATION",
+      "rationale": "Timeline title links only to a local canonical route admitted by validRoute, with title as accessible text.",
+      "evidence": [
+        "dashboard/src/components/ProgramTimeline.jsx:60",
+        "dashboard/src/components/programActivityEvent.js"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/ProgramTimeline\\.jsx:79:unlabeled\\-control$",
+      "classification": "INTERNAL_NAVIGATION",
+      "rationale": "Timeline title links only to a local canonical route admitted by validRoute, with title as accessible text.",
+      "evidence": [
+        "dashboard/src/components/ProgramTimeline.jsx:79",
+        "dashboard/src/components/programActivityEvent.js"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/QueryState\\.jsx:50:Retry$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Retry button calls the supplied read-only query refetch callback. CandidateReview and StatsPanel use it for GET data and update presentation.",
+      "evidence": [
+        "dashboard/src/components/QueryState.test.jsx",
+        "dashboard/src/components/CandidateReview.jsx:33",
+        "dashboard/src/components/StatsPanel.jsx:22"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/TopControls\\.jsx:16:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Theme button cycles local theme preference and labels active mode.",
+      "evidence": [
+        "dashboard/src/components/TopControls.jsx:16",
+        "dashboard/src/lib/theme.test.js"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/TopControls\\.jsx:39:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Language buttons set a supported local locale, label the language and expose selected state.",
+      "evidence": [
+        "dashboard/src/components/TopControls.jsx:39",
+        "dashboard/src/lib/locale.test.js"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/pin\\-info/PinInfoPanel\\.jsx:12:unlabeled\\-control$",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "Existing projected pin field link is rendered only through the pin model safe HTTP(S) URL classification; no new field disclosure.",
+      "evidence": [
+        "dashboard/src/components/pin-info/pinInfoModel.js:66",
+        "dashboard/src/components/pin-info/pinInfo.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/pin\\-info/PinInfoPanel\\.jsx:65:\\)\\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Translated choose-section input jumps within the existing visible pin-info presentation.",
+      "evidence": [
+        "dashboard/src/components/pin-info/PinInfoPanel.jsx:65",
+        "dashboard/src/components/pin-info/pinInfo.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/pin\\-info/PinInfoPanel\\.jsx:262:\u00d7$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Close control invokes caller onClose for the local pin information panel.",
+      "evidence": [
+        "dashboard/src/components/pin-info/PinInfoPanel.jsx:262",
+        "dashboard/src/components/pin-info/pinInfo.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/pin\\-info/PinInfoPanel\\.jsx:267:\u2039$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Previous button steps to the preceding member of the existing overlapping selection, with translated accessible label.",
+      "evidence": [
+        "dashboard/src/components/pin-info/PinInfoPanel.jsx:267",
+        "dashboard/src/components/pin-info/pinInfo.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/pin\\-info/PinInfoPanel\\.jsx:268:\\.\\ \\)\\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Select chooses index among existing overlapping records; no creation, mutation or new identity.",
+      "evidence": [
+        "dashboard/src/components/pin-info/PinInfoPanel.jsx:268",
+        "dashboard/src/components/pin-info/pinInfo.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/pin\\-info/PinInfoPanel\\.jsx:278:\u203a$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Next button steps to the next existing overlapping selection, with translated accessible label.",
+      "evidence": [
+        "dashboard/src/components/pin-info/PinInfoPanel.jsx:278",
+        "dashboard/src/components/pin-info/pinInfo.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/pin\\-info/PinInfoPanel\\.jsx:289:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Expand invokes provided onExpand for the existing record only; label is the translated open-full text.",
+      "evidence": [
+        "dashboard/src/components/pin-info/PinInfoPanel.jsx:289",
+        "dashboard/src/components/pin-info/pinInfo.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/pages/Dashboard\\.jsx:182:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Header toggle opens/closes local sidebar with translated accessible name and expanded state; actual English desktop and Spanish mobile heading/navigation probe confirmed open and close. No backend operation.",
+      "evidence": [
+        "dashboard/src/pages/Dashboard.jsx:182",
+        "dashboard/src/components/GlassSidebar.test.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/ui/carousel\\.jsx:155:Previous\\ slide$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Generic inactive carousel primitive selects the previous existing local slide through Embla; disabled at the first slide. Synthetic component fixture replays pointer and keyboard in Chromium, not an active case-route or device claim.",
+      "evidence": [
+        "dashboard/src/components/ui/carousel.jsx:155",
+        "dashboard/tests/gui-parity.spec.mjs",
+        "dashboard/tests/fixtures/shared-controls.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/ui/carousel\\.jsx:176:Next\\ slide$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Generic inactive carousel primitive selects the next existing local slide through Embla; disabled at the final slide. Synthetic component fixture replays pointer and keyboard in Chromium, not an active case-route or device claim.",
+      "evidence": [
+        "dashboard/src/components/ui/carousel.jsx:176",
+        "dashboard/tests/gui-parity.spec.mjs",
+        "dashboard/tests/fixtures/shared-controls.jsx"
+      ]
+    },
+    {
+      "pattern": "^dashboard/src/components/ui/toast\\.jsx:64:unlabeled\\-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "Scanner sees the reusable button before props are spread; Toaster supplies localized accessible name and actual local dismissal callback. Closed notifications are omitted, no backend writes. Unit and Chromium fixture tests verify the real components.",
+      "evidence": [
+        "dashboard/src/components/ui/toast.jsx:64",
+        "dashboard/src/components/ui/toaster.jsx",
+        "dashboard/src/components/ui/toaster.test.jsx",
+        "dashboard/tests/gui-parity.spec.mjs"
+      ]
+    }
+  ],
+  "state_claims": [
+    {
+      "claim_id": "ovnis-parity-internal-live",
+      "frontend_pattern": "^LIVE$",
+      "backend_predicate": "Internal program activity source enum, not a represented case-verification state. It is admitted only after event validation; collision and stale observations become UNRESOLVED.",
+      "evidence": [
+        "dashboard/src/components/programActivityEvent.js:58",
+        "dashboard/src/components/programActivityEvent.js:102"
+      ]
+    },
+    {
+      "claim_id": "ovnis-parity-filter-empty",
+      "frontend_pattern": "^No case matches the current search and filters\\.$",
+      "backend_predicate": "Empty results message for the currently applied client-side search and filter projection, not source completeness or authoritative absence.",
+      "evidence": [
+        "dashboard/src/components/CaseGrid.jsx",
+        "dashboard/src/lib/locale.js:55"
+      ]
+    }
+  ],
+  "runtime_evidence": {
+    "data": {
+      "state": "PASS",
+      "evidence": [
+        ".federation/runtime-receipt.json",
+        "dashboard/tests/seeded-parity.spec.mjs"
+      ]
+    },
+    "identity": {
+      "state": "PASS",
+      "evidence": [
+        ".federation/runtime-receipt.json",
+        "dashboard/tests/seeded-parity.spec.mjs"
+      ]
+    },
+    "geometry": {
+      "state": "PASS",
+      "evidence": [
+        ".federation/runtime-receipt.json",
+        "dashboard/tests/seeded-parity.spec.mjs"
+      ]
+    },
+    "device": {
+      "state": "PASS",
+      "evidence": [
+        ".federation/runtime-receipt.json",
+        "dashboard/tests/seeded-parity.spec.mjs"
+      ]
+    }
+  },
+  "certification": {
+    "state": "OPEN",
+    "material_residue": [
+      "Live case/observation evidence authenticity, completeness and source bytes remain unqualified; seeded GUI tests do not establish corpus claims.",
+      "Source reference/digest availability is represented without revealing raw values; reference disclosure authorization remains unqualified.",
+      "Physical devices, native runtime, production deployment and federation-wide governance are outside this seeded web receipt."
+    ]
+  }
+}
