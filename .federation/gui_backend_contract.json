@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/ovnis-pr",
-  "source_commit": "a1c40f98fb0ebbc4e4b902bafcabbefdd778699e",
+  "source_commit": "1b3cf8546d22c54a5b4ffaec4ea6478b002a633b",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -243,11 +243,11 @@
       ]
     },
     {
-      "pattern": "^dashboard/src/pages/Dashboard\\.jsx:181:unlabeled\\-control$",
+      "pattern": "^dashboard/src/pages/Dashboard\\.jsx:182:unlabeled\\-control$",
       "classification": "CLIENT_STATE",
-      "rationale": "Header toggle opens/closes local sidebar, carries translated label and expanded state.",
+      "rationale": "Header toggle opens/closes local sidebar with translated accessible name and expanded state; actual English desktop and Spanish mobile heading/navigation probe confirmed open and close. No backend operation.",
       "evidence": [
-        "dashboard/src/pages/Dashboard.jsx:181",
+        "dashboard/src/pages/Dashboard.jsx:182",
         "dashboard/src/components/GlassSidebar.test.jsx"
       ]
     },

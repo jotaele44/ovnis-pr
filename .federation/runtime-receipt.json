@@ -1,8 +1,8 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "jotaele44/ovnis-pr",
-  "subject_commit": "eaec78bc9de447c8bd7dffb950ed2c1b53a62a6f",
-  "generated_at": "2026-12-26T17:15:57.491815+00:00",
+  "subject_commit": "1b3cf8546d22c54a5b4ffaec4ea6478b002a633b",
+  "generated_at": "2026-12-29T04:21:55.345888+00:00",
   "generator": {
     "tool": "playwright",
     "version": "1.66.1",
@@ -13,8 +13,7 @@
     ]
   },
   "run": {
-    "kind": "ci",
-    "url": "https://github.com/jotaele44/ovnis-pr/actions/runs/51980749807"
+    "kind": "local"
   },
   "bound_paths": [
     ".federation/gui-capabilities.json",
