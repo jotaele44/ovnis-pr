@@ -24,3 +24,5 @@ Windows PowerShell: run the same Python heredoc test as an individual .py file, 
   python -m pytest -q
 
 Original PDFs are not committed. Before any promotion, fetch the five URLs listed in docs/NARA_FAA_RG615_2023_INTAKE.md and verify their SHA-256 against the staged case records, inspect page layouts, and adjudicate conflicts. Fatal differences must fail closed; do not change master or claim canonical GIS coverage.
+
+Verified 2026-12-28: all five SHA-256 values and the header text match; see source_pdf_verification_2026-12-28.json in this directory. The conflicts above remain open.
