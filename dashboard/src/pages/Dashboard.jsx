@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Eye, List, Maximize2, PanelLeft } from 'lucide-react'
 import { useGeojson, useCases, useHealth } from '@/lib/hooks'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -23,6 +24,7 @@ import { useLocale } from '@/lib/locale'
 import brandMark from "@/assets/icon-64.png?inline";
 import HomeBrand from "@/components/HomeBrand.js"
 import { scrollRegion } from '@/lib/scrollRegion'
+import { slideTabs } from '@/lib/tabTransition'
 
 const PROGRAM_TIMELINE = [
   { id:'ovnis-sweep', phase:'NOW', title:'Primary-source case sweep', detail:'Search government, archival, maritime, aviation, and local records for new Puerto Rico UAP/USO evidence.', category:'Discovery' },
@@ -50,6 +52,12 @@ export default function Dashboard() {
   const [mapOnly, setMapOnly] = useState(false)
   const [insets, setInsets] = useState(NO_INSETS)
   const isMobile = useIsMobile()
+  // Between two header tabs the content slides in from the side the tab is on.
+  // The slide snapshots the page before and after, so the change has to be in
+  // the DOM by the time the callback returns: hence flushSync.
+  const changeView = (next) => {
+    if (!slideTabs(view, next, () => flushSync(() => setView(next)))) setView(next)
+  }
   const sidebar = useGlassSidebar()
   const panels = useOverlayLayout('ovnis.panels', ['cases'], { defaultOpen: ['cases'] })
   const { t } = useLocale()
@@ -146,7 +154,7 @@ export default function Dashboard() {
   // bottom navigation.
   const tab = view === 'map' ? 'cases' : view
   const Shell = isMobile ? Fragment : Tabs
-  const shellProps = isMobile ? {} : { value: tab, onValueChange: setView, className: 'contents' }
+  const shellProps = isMobile ? {} : { value: tab, onValueChange: changeView, className: 'contents' }
   const page = 'mx-auto h-full w-full max-w-5xl'
 
   return (
@@ -167,7 +175,7 @@ export default function Dashboard() {
         </CaseMap>
       </div>
 
-      <GlassSidebar sidebar={chromeHidden ? { ...sidebar, open: false } : sidebar} id="app-sidebar" view={view} onChange={setView} shellMobile={isMobile} />
+      <GlassSidebar sidebar={chromeHidden ? { ...sidebar, open: false } : sidebar} id="app-sidebar" view={view} onChange={changeView} shellMobile={isMobile} />
 
       <Shell {...shellProps}>
       {/* Header: 54px + the top safe area (notch / status bar). On a phone
@@ -280,7 +288,7 @@ export default function Dashboard() {
       </div>
       {isMobile && (
         <div ref={navRef} hidden={chromeHidden} inert={covered || chromeHidden} className="ovnis-header shrink-0">
-          <MobileNav view={view} onChange={setView} status={healthLabel} />
+          <MobileNav view={view} onChange={changeView} status={healthLabel} />
         </div>
       )}
       </Shell>
