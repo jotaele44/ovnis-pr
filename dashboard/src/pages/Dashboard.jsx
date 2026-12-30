@@ -43,9 +43,28 @@ const sameInsets = (a, b) => a.top === b.top && a.right === b.right && a.bottom 
 
 export default function Dashboard() {
   const { data: geojson } = useGeojson()
-  const { data: cases = [] } = useCases()
+  const caseQuery = useCases()
+  const cases = Array.isArray(caseQuery.data) ? caseQuery.data : []
+  // An empty list only means "no cases" once the ledger has actually answered.
+  const corpusState = caseQuery.isPending ? 'checking'
+    : caseQuery.isError || !Array.isArray(caseQuery.data) ? 'unavailable'
+    : cases.length ? 'ready' : 'empty'
   const { data: health, isError: healthError, isLoading: healthLoading } = useHealth()
   const [selected, setSelected] = useState(null)
+  // The control that opened the case detail, so closing it puts focus back there
+  // instead of dropping it on <body>. A map pin has no such control.
+  const caseOpenerRef = useRef(null)
+  const openFromLedger = (record, opener) => {
+    caseOpenerRef.current = opener ?? null
+    setSelected(record)
+  }
+  const restoreCaseOpener = (event) => {
+    const opener = caseOpenerRef.current
+    caseOpenerRef.current = null
+    if (!opener?.isConnected || !opener.getClientRects().length || opener.closest('[inert],[hidden]')) return
+    event.preventDefault()
+    opener.focus({ preventScroll: true })
+  }
   const [view, setView] = useState('cases')
   const [mapOnly, setMapOnly] = useState(false)
   const [insets, setInsets] = useState(NO_INSETS)
@@ -69,7 +88,10 @@ export default function Dashboard() {
       : t('health.summary', { master: health.master, mapped: health.mapped, unmapped: health.unmapped })
   // A map pin carries only part of its case; the panels show the whole record.
   const resolveCase = (props) => cases.find((c) => c.case_id === props.case_id) ?? props
-  const selectByProps = (props) => setSelected(resolveCase(props))
+  const selectByProps = (props) => {
+    caseOpenerRef.current = null
+    setSelected(resolveCase(props))
+  }
 
   // One map for the whole visit. It is shown on the map views and only hidden,
   // never unmounted, elsewhere, so its camera, layers and filters survive. On a
@@ -238,7 +260,7 @@ export default function Dashboard() {
             {/* The case list stays mounted so its search, filters and page survive a
                 trip to another view; the others mount on demand. */}
             <section hidden={view !== 'cases'} className="h-full">
-              <CaseGrid cases={cases} selectedId={selected?.case_id} onSelect={setSelected} />
+              <CaseGrid cases={cases} corpusState={corpusState} selectedId={selected?.case_id} onSelect={openFromLedger} />
             </section>
             {view === 'stats' && <section className="h-full"><StatsPanel /></section>}
             {view === 'candidates' && <section className="h-full"><CandidateReview /></section>}
@@ -261,7 +283,7 @@ export default function Dashboard() {
               open={casesOpen}
               onClose={() => panels.close('cases')}
             >
-              <CaseGrid cases={cases} selectedId={selected?.case_id} onSelect={setSelected} />
+              <CaseGrid cases={cases} corpusState={corpusState} selectedId={selected?.case_id} onSelect={openFromLedger} />
             </OverlayPanel>
           </TabsContent>
           <TabsContent value="stats" className="mt-0 flex-1 min-h-0">
@@ -292,7 +314,7 @@ export default function Dashboard() {
         </button>
       )}
 
-      <CaseDetail case={selected} onClose={() => setSelected(null)} />
+      <CaseDetail case={selected} onClose={() => setSelected(null)} onCloseAutoFocus={restoreCaseOpener} />
     </div>
   )
 }
