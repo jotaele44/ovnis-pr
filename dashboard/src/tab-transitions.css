@@ -1,0 +1,27 @@
+/* Slide between the header tabs (see src/lib/tabTransition.js, which sets
+   data-tab-slide on <html> for the length of one view transition). Only the
+   content pane is named, so only it moves: the header, the sidebar and the map
+   behind it stay exactly where they are. */
+html[data-tab-slide] .ovnis-content { view-transition-name: ovnis-tab-pane; }
+html[data-tab-slide]::view-transition-old(root),
+html[data-tab-slide]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-tab-slide]::view-transition-old(ovnis-tab-pane),
+html[data-tab-slide]::view-transition-new(ovnis-tab-pane) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(.18, .73, .31, 1);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+html[data-tab-slide="forward"]::view-transition-old(ovnis-tab-pane) { animation-name: ovnis-tab-out-left; }
+html[data-tab-slide="forward"]::view-transition-new(ovnis-tab-pane) { animation-name: ovnis-tab-in-right; }
+html[data-tab-slide="back"]::view-transition-old(ovnis-tab-pane) { animation-name: ovnis-tab-out-right; }
+html[data-tab-slide="back"]::view-transition-new(ovnis-tab-pane) { animation-name: ovnis-tab-in-left; }
+@keyframes ovnis-tab-out-left { to { transform: translateX(-7%); opacity: 0; } }
+@keyframes ovnis-tab-out-right { to { transform: translateX(7%); opacity: 0; } }
+@keyframes ovnis-tab-in-left { from { transform: translateX(-7%); opacity: .45; } }
+@keyframes ovnis-tab-in-right { from { transform: translateX(7%); opacity: .45; } }
+/* The script already skips the transition for reduced motion; this covers the
+   setting changing while one is running. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
