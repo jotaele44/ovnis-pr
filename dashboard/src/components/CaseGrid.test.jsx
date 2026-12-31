@@ -123,6 +123,47 @@ describe('CaseGrid — desktop table', () => {
     await user.click(screen.getByText('PR-0002'))
     expect(seen).toEqual(['PR-0002'])
   })
+
+  it('makes the case id a real button, so a case opens from the keyboard', async () => {
+    const user = userEvent.setup()
+    const seen = []
+    render(<CaseGrid cases={CASES} onSelect={(c, opener) => seen.push([c.case_id, opener])} />)
+    const opener = screen.getByRole('button', { name: 'Open case PR-0002' })
+    expect(opener).toHaveTextContent('PR-0002')
+    opener.focus()
+    await user.keyboard('{Enter}')
+    // Once, not twice: the button must not also bubble into the row's click.
+    expect(seen).toEqual([['PR-0002', opener]])
+  })
+
+  it('names the case button as the opener when the row itself is clicked', async () => {
+    const user = userEvent.setup()
+    const seen = []
+    render(<CaseGrid cases={CASES} onSelect={(c, opener) => seen.push([c.case_id, opener])} />)
+    await user.click(screen.getByText('1952')) // the date cell of PR-0002, not its button
+    expect(seen).toEqual([['PR-0002', screen.getByRole('button', { name: 'Open case PR-0002' })]])
+  })
+
+  it('says it is still checking, rather than "No cases found", while the ledger loads', () => {
+    render(<CaseGrid cases={[]} corpusState="checking" />)
+    expect(screen.getByRole('status')).toHaveTextContent('Checking the local case ledger…')
+    expect(screen.queryByText('No cases found')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('case-count')).not.toBeInTheDocument()
+  })
+
+  it('says the records are unavailable, and shows no count, when the ledger cannot be read', () => {
+    setLocale('es')
+    render(<CaseGrid cases={[]} corpusState="unavailable" />)
+    expect(screen.getByRole('status')).toHaveTextContent('No se pudieron consultar los casos. No se muestra un total.')
+    expect(screen.queryByText('No se encontraron casos')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('case-count')).not.toBeInTheDocument()
+  })
+
+  it('still shows the ordinary empty state for a ledger that loaded with no cases', () => {
+    render(<CaseGrid cases={[]} corpusState="empty" />)
+    expect(screen.getByText('No cases found')).toBeInTheDocument()
+    expect(screen.getByTestId('case-count')).toHaveTextContent('0')
+  })
 })
 
 describe('CaseGrid — mobile cards', () => {

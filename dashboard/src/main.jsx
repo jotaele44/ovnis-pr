@@ -8,6 +8,7 @@ import App from '@/App.jsx'
 import { initTheme } from '@/lib/theme'
 import '@/index.css'
 import '@/glass-sidebar.css'
+import '@/tab-transitions.css'
 import '@pr-federation/react/styles.css'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
